@@ -137,7 +137,7 @@ Remote sessions hold off idle shutdown while in use. The sleep timer ends remote
 
 ### AirPlay Receiving
 
-On V2.40 and V2.57, choose AirPlay Receiving as a source (Quick Settings > Source, or Settings > Network > Audio Source), then pick SNOWSKY DISC on your iPhone or Mac. The Disc must be on Wi-Fi. The row is hidden on V2.09 and V2.28.
+On V2.40 and V2.57, choose AirPlay Receiving as a source (Quick Settings > Source, or Apps > Audio Source), then pick SNOWSKY DISC on your iPhone or Mac. The Disc must be on Wi-Fi. The row is hidden on V2.09 and V2.28.
 
 The receiving view follows your theme and shows the track, artist and cover the sender provides. Use previous, play/pause and next to control playback. When the sender provides usable timing, Now Playing shows progress or elapsed and remaining time, depending on the theme. Timing stays hidden when it is unavailable.
 
@@ -313,7 +313,6 @@ Switch a radio on its row, tap the row to open it, rescan, and tap a listed devi
 | Bluetooth Codec | SBC by default; V2.57 offers AAC, LDAC Mobile, LDAC Standard, and LDAC High. The stock player applies the chosen codec; changing this row sends the choice at once. An unsupported headphone can fall back to SBC. |
 | Device name | The Disc's network name (letters, digits and hyphens, up to 32 characters, starting and ending with a letter or digit) and the name Beam shows to receivers. Applies after a restart; needs a full flash of 1.2.2 or later. Reset this name returns to the stock default. |
 | Bluetooth name | The name other Bluetooth devices see (printable ASCII, up to 32 characters and nine words). Reset this name returns to SNOWSKY DISC. A pending change applies when Bluetooth is available. |
-| Audio Source | Open Local Playback, Bluetooth Receiving, AirPlay Receiving (V2.40 and V2.57), USB DAC, or USB Storage. Local Playback is the usual music mode. |
 
 ### Settings: Display
 
@@ -485,7 +484,9 @@ Wi-Fi allows up to 75 seconds for a connection. Network details refresh as it co
 
 ### Apps, Last.fm, and weather
 
-Swipe left from Home to Apps, then tap Music Manager, Last.fm, Settings, or an installed external app. An external app takes over the screen and touch input while it runs; its behavior depends on that app. Last.fm setup shows a QR code for entering your own API key and secret on a phone, then a second authorization step; after connection, toggle Scrobbling or tap Disconnect. Failed account or session setting saves are retried. Cast listening can scrobble; AirPlay sending and receiving do not. It is Off until you set it up; the setup page uses plain HTTP on your local Wi-Fi.
+Swipe left from Home to Apps, then tap Music Manager, Audio Source, Last.fm, Settings, or an installed external app. An external app takes over the screen and touch input while it runs; its behavior depends on that app. Last.fm setup shows a QR code for entering your own API key and secret on a phone, then a second authorization step; after connection, toggle Scrobbling or tap Disconnect. Failed account or session setting saves are retried. Cast listening can scrobble; AirPlay sending and receiving do not. It is Off until you set it up; the setup page uses plain HTTP on your local Wi-Fi.
+
+**Audio Source** chooses what the Disc plays from. Open Local Playback, Bluetooth Receiving, AirPlay Receiving (V2.40 and V2.57), USB DAC, or USB Storage. Local Playback is the usual music mode.
 
 **Music Manager** manages the card's music from a browser on the same Wi-Fi. Scan the QR code, or open the address and type the code. Send songs and album folders, browse and search, download songs, and, after you tap Allow on the Disc, edit playlists, rename, move and delete. Deleted music waits in Trash. Playback pauses while files arrive and the library is updated afterwards. A song with a cover inside its file keeps showing that one. Tags cannot be edited. Song lists saved as .m3u files on the card are not changed when a song moves. It stops when you leave the screen, or after 10 minutes without use.
 
