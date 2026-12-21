@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<meta charset="utf-8">
+<title>diskOS emulator</title>
+<style>
+  body { margin: 0; padding-top: 50px; box-sizing: border-box; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 20px;
+         background: #26272b; color: #b9bac0; font: 14px system-ui, sans-serif; }
+  /* the Disc's front, in proportion: a 68 mm square of anodised aluminium, a round black glass, the 1.8 inch screen in it */
+  #disc { --size: min(1000px, 100vw - 150px, 100vh - 200px); --metal: #a9cfca; --light: #cbe6e2; --shade: #86b0ab; --mark: #2c3b3a;
+          position: relative; width: var(--size); aspect-ratio: 1; border-radius: 5%; display: grid; place-items: center;
+          background: linear-gradient(145deg, var(--light), var(--metal) 45%, var(--shade));
+          box-shadow: inset 0 0 0 calc(var(--size) * .004) var(--light), inset 0 0 0 calc(var(--size) * .008) var(--shade),
+                      0 calc(var(--size) * .05) calc(var(--size) * .1) #000a, 0 calc(var(--size) * .01) calc(var(--size) * .03) #0008; }
+  #disc[data-colour=black] { --metal: #2b2c2f; --light: #46474b; --shade: #1b1c1e; --mark: #a5a6ab; }
+  #disc[data-colour=pink] { --metal: #e9a9a6; --light: #f7cbc8; --shade: #c98784; --mark: #5a3231; }
+  #disc i { position: absolute; background: var(--shade); box-shadow: inset 0 0 0 1px #0004; transition: translate .08s; }   /* side buttons, seen from the front */
+  #power { top: -.9%; left: 82%; width: 7%; height: .9%; border-radius: 9px 9px 0 0; }
+  #play { right: -.9%; top: 9.5%; width: .9%; height: 7%; border-radius: 0 9px 9px 0; }
+  #volume { right: -.9%; top: 25%; width: .9%; height: 32%; border-radius: 0 9px 9px 0; }
+  #play.down, #volume.down { translate: -60% 0; }
+  #power.down { translate: 0 60%; }
+  #disc button { position: absolute; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1;
+                 touch-action: none; user-select: none; -webkit-user-select: none; }
+  #disc button:active { background: #5d606a; }
+  [data-key=power] { left: calc(85.5% - 22px); bottom: calc(100% + 16px); }
+  [data-key=play] { left: calc(100% + 18px); top: calc(13% - 22px); }
+  [data-key=up] { left: calc(100% + 18px); top: 27%; }
+  [data-key=down] { left: calc(100% + 18px); top: calc(55% - 44px); }
+  #disc button svg { width: 18px; fill: currentColor; vertical-align: middle; }
+  #disc > svg { position: absolute; left: 4%; top: 3.5%; width: 10%; stroke: var(--mark); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  #glass { width: 84%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+           background: linear-gradient(145deg, #1d1d20, #0b0b0c 40%, #060607);
+           box-shadow: 0 0 0 calc(var(--size) * .004) var(--shade), inset 0 0 0 calc(var(--size) * .003) #34353a; }
+  canvas { width: 81%; aspect-ratio: 1; border-radius: 50%; background: #000; touch-action: none; }
+  p { margin: 0; min-height: 1.4em; }
+  nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  button { font: inherit; color: #e6e6ea; background: #3b3d43; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button:hover { background: #4a4d55; }
+</style>
+<div id="disc">
+  <i id="power"></i><i id="play"></i><i id="volume"></i>
+  <button data-key="power" data-part="power" title="Power: click to turn the screen off or on, hold to switch off" aria-label="Power">⏻</button>
+  <button data-key="play" data-part="play" title="Play or pause" aria-label="Play or pause"><svg viewBox="0 0 18 18"><path d="M1 3l8 6-8 6zM11 3h2v12h-2zM15 3h2v12h-2z"/></svg></button>
+  <button data-key="up" data-part="volume" title="Volume up" aria-label="Volume up">+</button>
+  <button data-key="down" data-part="volume" title="Volume down" aria-label="Volume down">−</button>
+  <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M45 7V42L31 33M93 46H58L68 27M7 54H42L32 73M55 93V58L69 67"/></svg>
+  <div id="glass"><canvas id="screen" width="360" height="360"></canvas></div>
+</div>
+<nav>
+  <button data-swipe="ArrowLeft">← Back</button>
+  <button data-swipe="ArrowUp">↑ Home</button>
+  <button data-swipe="ArrowDown">↓ Quick Settings</button>
+  <button data-swipe="ArrowRight">→ Next page</button>
+  <button id="colour">Colour</button>
+</nav>
+<p id="note" role="status">Connecting…</p>
+<script>
+const canvas = document.getElementById('screen'), note = document.getElementById('note');
+const context = canvas.getContext('2d'), picture = context.createImageData(360, 360);
+const out = new Uint32Array(picture.data.buffer);
+
+async function draw() {
+  for (let seen = '';;) {
+    try {
+      const reply = await fetch('/frame?' + seen);
+      seen = reply.headers.get('X-Key');
+      const raw = new Uint32Array(await reply.arrayBuffer()), last = raw.length - 1;
+      // the panel is mounted upside down: last pixel first, and BGR to RGB
+      for (let i = 0; i <= last; i++) {
+        const p = raw[last - i];
+        out[i] = 0xff000000 | (p & 0xff) << 16 | (p & 0xff00) | (p >> 16 & 0xff);
+      }
+      context.putImageData(picture, 0, 0);
+      const state = reply.headers.get('X-State');
+      canvas.style.filter = { on: '', dark: 'brightness(.12)' }[state] ?? 'brightness(0)';
+      note.textContent = {
+        on: 'Click to tap, drag quickly to swipe, scroll with two fingers or the wheel',
+        dark: 'The screen is off: click it to wake it',
+        asleep: 'The screen is off: press the power button to wake it',
+        off: 'The Disc is off: press the power button to start it',
+      }[state];
+    } catch {
+      note.textContent = 'The emulator has stopped';
+      seen = '';
+      await new Promise(done => setTimeout(done, 1000));
+    }
+  }
+}
+
+// touches go out in order, one request at a time; moves that pile up meanwhile travel together
+let queue = [], sending = false, down = false;
+async function send() {
+  if (sending) return;
+  sending = true;
+  while (queue.length) {
+    const body = JSON.stringify(queue.splice(0));
+    await fetch('/touch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => {});
+  }
+  sending = false;
+}
+function put(x, y, pressed) {
+  queue.push([Math.round(x), Math.round(y), pressed]);
+  send();
+}
+function place(event) {
+  const box = canvas.getBoundingClientRect(), scale = 360 / box.width;
+  return [(event.clientX - box.left) * scale, (event.clientY - box.top) * scale];
+}
+canvas.onpointerdown = e => {
+  if (swiping) return;
+  liftWheel();
+  canvas.setPointerCapture(e.pointerId);
+  down = true;
+  put(...place(e), 1);
+};
+canvas.onpointermove = e => { if (down) put(...place(e), 1); };
+canvas.onpointerup = canvas.onpointercancel = e => { if (down) { down = false; put(...place(e), 0); } };
+
+// The UI ignores a slow drag, as on the Disc, and a slow drag is easy to make with a mouse or trackpad. The arrow
+// keys, the buttons and a sideways two-finger swipe make a quick one: [from x, from y, to x, to y].
+const swipes = {
+  ArrowLeft: [40, 110, 290, 110], ArrowRight: [320, 110, 70, 110],
+  ArrowUp: [180, 345, 180, 120], ArrowDown: [180, 8, 180, 240],
+};
+let swiping = false;
+async function swipe(name) {
+  if (swiping || down) return;
+  swiping = true;
+  liftWheel();
+  const [x1, y1, x2, y2] = swipes[name], steps = 12;
+  for (let i = 0; i <= steps; i++) {
+    put(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps, 1);
+    await new Promise(done => setTimeout(done, 16));
+  }
+  put(x2, y2, 0);
+  swiping = false;
+}
+for (const button of document.querySelectorAll('[data-swipe]')) button.onclick = () => swipe(button.dataset.swipe);
+// side buttons: held ones repeat, and power held for two seconds switches off
+const press = (name, value) => fetch('/button', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                  body: JSON.stringify([name, value]) }).catch(() => {});
+for (const button of document.querySelectorAll('[data-key]')) {
+  const name = button.dataset.key, part = document.getElementById(button.dataset.part);
+  let timer = null;
+  const start = () => {
+    if (timer) return;
+    part.classList.add('down');
+    if (name === 'power') {
+      timer = setTimeout(async () => { stop(); await press('off', 1); press('off', 0); }, 2000);
+    } else {
+      press(name, 1);
+      timer = setTimeout(name === 'play' ? () => {} : () => { timer = setInterval(() => press(name + ' held', 1), 120); }, 500);
+    }
+  };
+  const stop = () => {                     // true if it was pressed until now
+    const was = timer !== null;
+    clearTimeout(timer);                   // also clears an interval
+    timer = null;
+    part.classList.remove('down');
+    return was;
+  };
+  const release = async () => {
+    if (!stop()) return;
+    if (name === 'power') await press(name, 1);
+    press(name, 0);
+  };
+  button.onpointerdown = e => { if (e.button) return; button.setPointerCapture(e.pointerId); start(); };
+  button.onpointerup = release;
+  button.onpointercancel = () => { if (stop() && name !== 'power') press(name, 0); };
+  button.oncontextmenu = e => e.preventDefault();
+  button.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) start(); };
+  button.onkeyup = e => { if (e.key === ' ' || e.key === 'Enter') release(); };
+  button.onblur = button.onpointercancel;
+}
+const disc = document.getElementById('disc'), colours = ['teal', 'black', 'pink'];
+disc.dataset.colour = localStorage.colour || 'teal';
+document.getElementById('colour').onclick = () => {
+  localStorage.colour = disc.dataset.colour = colours[(colours.indexOf(disc.dataset.colour) + 1) % colours.length];
+};
+onkeydown = e => {
+  const name = e.key === 'Escape' ? 'ArrowLeft' : e.key;
+  if (!(name in swipes) || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  e.preventDefault();
+  swipe(name);
+};
+
+// scrolling: up and down drags a finger from where the pointer is, sideways is one swipe per movement
+let wheel = null, pending = 0, scrolling = false, sideways = 0, sidewaysDone = false, wheelRest;
+const inside = v => Math.min(260, Math.max(100, v));   // clear of the edges, which have gestures of their own
+function liftWheel() {
+  if (wheel) put(wheel.x, wheel.y, 0);
+  wheel = null;
+  pending = 0;
+}
+async function scroll(x, y) {
+  if (scrolling) return;
+  scrolling = true;
+  while (Math.abs(pending) >= 24) {        // less than this would be a tap
+    const finger = wheel = { x: inside(x), y: inside(y) };
+    put(finger.x, finger.y, 1);
+    for (let still = 0; still < 8;) {
+      await new Promise(done => setTimeout(done, 16));
+      if (wheel !== finger) break;         // a click or a swipe took over
+      const step = Math.max(-30, Math.min(30, pending)), to = finger.y + step;
+      if (to < 0 || to > 359) break;       // out of room: lift, and go on with a new drag
+      still = step ? 0 : still + 1;
+      pending -= step;
+      finger.y = to;
+      put(finger.x, finger.y, 1);
+    }
+    if (wheel === finger) {
+      put(finger.x, finger.y, 0);
+      wheel = null;
+      await new Promise(done => setTimeout(done, 40));
+    }
+  }
+  pending = 0;
+  scrolling = false;
+}
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();                      // also stops the browser's own back and forward swipe
+  clearTimeout(wheelRest);
+  wheelRest = setTimeout(() => { sideways = 0; sidewaysDone = false; if (!scrolling) pending = 0; }, 150);
+  if (swiping || down) return;
+  const unit = e.deltaMode ? 16 : 1;
+  if (!scrolling && (sidewaysDone || Math.abs(e.deltaX) > Math.abs(e.deltaY))) {
+    sideways += e.deltaX * unit;
+    if (!sidewaysDone && Math.abs(sideways) > 40) {
+      sidewaysDone = true;                 // the trackpad's glide after the fingers lift is the same swipe
+      swipe(sideways < 0 ? 'ArrowLeft' : 'ArrowRight');
+    }
+    return;
+  }
+  pending -= e.deltaY * unit * 360 / canvas.clientHeight;
+  if (Math.abs(pending) >= 24) scroll(...place(e));
+}, { passive: false });
+draw();
+</script>
+</html>

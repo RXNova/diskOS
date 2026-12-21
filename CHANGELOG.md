@@ -6,6 +6,11 @@ Entries follow the Keep a Changelog format, with Added, Changed, and Fixed categ
 
 ## [Unreleased]
 
+### Added
+
+- `tools/emulator`: runs the whole UI on a computer, in a browser page, with a sample library, the side
+  buttons and a stand-in player without sound. Nothing in it goes onto the Disc.
+
 ### Changed
 
 - Keyboard: taller keys and a wider space bar, with Cancel beside the text field and the keyboard's
