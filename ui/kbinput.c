@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
 #include "screens.h"
+#include "i18n.h"
 #include "theme.h"
 #include "theme_kit.h"
+#include "theme_engine.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -87,7 +89,7 @@ static void skb_refresh(skb_t *c){
             break;
         case SKB_MODE:  lv_label_set_text(k->label,
                             (c->mode==SKB_NUM||c->mode==SKB_SYM)?"abc":"123"); break;
-        case SKB_SPACE: lv_label_set_text(k->label,"space"); break;
+        case SKB_SPACE: lv_label_set_text(k->label,tr("space")); break;
         case SKB_BKSP:  lv_label_set_text(k->label,LV_SYMBOL_BACKSPACE); break;
         case SKB_OK:    lv_label_set_text(k->label,LV_SYMBOL_OK); break;
         }
@@ -199,6 +201,7 @@ static void skb_add(skb_t *c, skb_kind_t kind, uint8_t row, uint8_t col,
     memset(k,0,sizeof *k);
     k->ctx=c; k->kind=kind; k->row=row; k->col=col;
     k->btn=lv_button_create(c->kb);
+    kit_tag_fill(k->btn, kind == SKB_BKSP || kind == SKB_OK ? KIT_ICON_BUTTON : KIT_BUTTON, KIT_FILL_NEUTRAL);
     lv_obj_set_pos(k->btn,x,y);
     lv_obj_set_size(k->btn,w,h);
     lv_obj_remove_flag(k->btn,LV_OBJ_FLAG_SCROLLABLE);
@@ -290,9 +293,9 @@ static void finish(const char *result){
 }
 static void do_save(void){
     const char *text = g_ta ? lv_textarea_get_text(g_ta) : "";
-    if(strlen(text) > g_max_bytes){ lv_label_set_text(g_reason, "Text too long"); return; }
+    if(strlen(text) > g_max_bytes){ lv_label_set_text(g_reason, tr("Text too long")); return; }
     char *buf = lv_strdup(text);
-    if(!buf){ lv_label_set_text(g_reason, "Try saving again"); return; }
+    if(!buf){ lv_label_set_text(g_reason, tr("Try saving again")); return; }
     int n = (int)strlen(buf);
     while(!g_keep_spaces && n > 0 && buf[n-1]==' ') buf[--n] = 0;
     finish(buf);
@@ -303,13 +306,13 @@ static void validated_save(void){
     if(!g_modal) return;
     if(g_validate){
         const char *text = lv_textarea_get_text(g_ta);
-        if(strlen(text) > g_max_bytes){ lv_label_set_text(g_reason, "Text too long"); return; }
+        if(strlen(text) > g_max_bytes){ lv_label_set_text(g_reason, tr("Text too long")); return; }
         char *copy = lv_strdup(text);
-        if(!copy){ lv_label_set_text(g_reason, "Try saving again"); return; }
+        if(!copy){ lv_label_set_text(g_reason, tr("Try saving again")); return; }
         /* Validation may persist the entry. Allocate before it so a successful
          * write cannot be followed by an allocation failure and a duplicate retry. */
         const char *reason = g_validate(copy);
-        if(reason){ lv_label_set_text(g_reason, reason); lv_free(copy); return; }
+        if(reason){ lv_label_set_text(g_reason, tr(reason)); lv_free(copy); return; }
         finish(copy);
         lv_free(copy);
     } else do_save();
@@ -331,6 +334,7 @@ static void entry_place(int y){
 }
 static lv_obj_t *cancel_create(lv_obj_t *parent){
     lv_obj_t *b = lv_button_create(parent);
+    kit_tag_fill(b, KIT_ICON_BUTTON, KIT_FILL_NEUTRAL);
     lv_obj_remove_style_all(b);
     lv_obj_set_size(b, ENTRY_H, ENTRY_H);
     lv_obj_set_ext_click_area(b, 8);
@@ -370,7 +374,7 @@ void kbinput_open(const char *title, const char *initial, kbinput_done_cb_t cb){
     lv_textarea_set_one_line(g_ta, true);
     lv_obj_set_scroll_dir(g_ta, LV_DIR_HOR);   /* one line: allow only the cursor-follow HORIZONTAL scroll - no vertical jitter */
     lv_obj_set_scrollbar_mode(g_ta, LV_SCROLLBAR_MODE_OFF);
-    if(title && title[0]) lv_textarea_set_placeholder_text(g_ta, title);
+    if(title && title[0]) lv_textarea_set_placeholder_text(g_ta, tr(title));
     if(initial && initial[0]) lv_textarea_set_text(g_ta, initial);
     g_keep_spaces = g_mask_next;
     if(g_mask_next){ lv_textarea_set_password_mode(g_ta, true); g_mask_next = 0; }  /* masked secret entry */
@@ -412,9 +416,15 @@ static void validated_heading(const char *title){
     lv_obj_remove_flag(area,LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_pos(area,0,0); lv_obj_set_size(area,360,60);
     lv_obj_t *heading=ui_title_label(area,title,TF(UI_16));
-    theme_title_text(heading,title);
-    if(theme_kit()->style) theme_kit()->style(heading,KIT_TITLE);
-    kit_keep(heading);
+    theme_title_text(heading,tr(title));
+    const theme_engine_t *engine = theme_engine_active();
+    if(engine && engine->title_rule){
+        lv_obj_update_layout(heading);
+        theme_engine_style_widget(heading, KIT_TITLE, KIT_FILL_UNKNOWN);
+        lv_obj_set_style_text_letter_space(heading, engine->other_title_tracking, 0);
+    } else if(theme_kit()->style) theme_kit()->style(heading,KIT_TITLE);
+    if(engine && engine->block_cursor && !engine->title_rule) kit_tag(heading, KIT_TITLE);
+    else kit_keep(heading);
     ui_headers_fit(area);
     lv_obj_update_layout(area);
     int bottom=lv_obj_get_y(heading)+lv_obj_get_height(heading);

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
 #include "round.h"
+#include "theme.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -57,7 +58,7 @@ static void parts(lv_obj_t *row, row_t *r, int d){
             if(w != p->set) p->base = w;                      /* text: gives up the width, and is dotted sooner */
             if(d && lv_label_get_long_mode(c) == LV_LABEL_LONG_WRAP &&
                lv_obj_get_height(c) < 2 * lv_font_get_line_height(lv_obj_get_style_text_font(c, 0)))
-                lv_label_set_long_mode(c, LV_LABEL_LONG_DOT); /* one line stays one line */
+                theme_label_one_line(c);       /* one line stays one line */
             p->set = LV_MAX(24, p->base - d);
             if(w != p->set) lv_obj_set_width(c, p->set);
         }
