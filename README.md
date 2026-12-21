@@ -74,7 +74,7 @@ Every look in diskOS is a `.disktheme` file: one plain-text file that sets the c
 - Ogg Opus files (.opus, .oga, and .ogg) are indexed with tags and available lengths
   and played through the stock player. WAV files show their title, artist, album, genre and
   track tags after a rescan. Embedded covers can be read from Ogg Opus, Vorbis and FLAC-in-Ogg.
-- Gurmukhi and Devanagari names are shaped correctly, and Urdu and Hebrew names read right
+- Gurmukhi, Devanagari and Telugu names and lyrics are shaped correctly, and Urdu and Hebrew names read right
   to left.
 - Home's now-playing border shows playback progress in the halo theme.
 - Beam plays the Disc's music on Cast and AirPlay speakers and TVs on your Wi-Fi, from the

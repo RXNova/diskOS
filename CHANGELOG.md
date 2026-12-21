@@ -42,6 +42,11 @@ Entries follow the Keep a Changelog format, with Added, Changed, and Fixed categ
 
 ### Fixed
 
+- Telugu names and lyrics are shown, with their joined letters, instead of empty boxes.
+- Lyrics in Hindi, Punjabi, Urdu and Hebrew are drawn like song titles: joined letters, and right to
+  left where needed.
+- Lyrics files in UTF-16 or the old Windows Cyrillic encoding open instead of showing nothing. The Tag
+  Encoding setting applies to lyrics too.
 - Keyboard: a touch between keys or just past the end of a row now goes to the nearest key, and a
   tap that moves a little is no longer dropped.
 - Date & Time: the Set button is no longer cut off at the bottom of the screen.

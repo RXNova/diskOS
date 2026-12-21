@@ -106,6 +106,13 @@ static void refresh_visible(void *data)
     lv_area_t box; lv_obj_get_content_coords(root, &box);
     /* Prepare one small margin before rows enter the visible rectangle. */
     box.y1 -= 32; box.y2 += 32;
+    /* A long box inside a vertical scroller (Lyrics): only what the scroller shows, or its lines push each other out
+     * of the cache. The scroller reports its own scrolling late, so the margin is wider. */
+    for(lv_obj_t *p = lv_obj_get_parent(root); p; p = lv_obj_get_parent(p))
+        if(lv_obj_get_scroll_dir(p) == LV_DIR_VER) {
+            lv_area_t view_box; lv_obj_get_coords(p, &view_box);
+            box.y1 = LV_MAX(box.y1, view_box.y1 - 96); box.y2 = LV_MIN(box.y2, view_box.y2 + 96);
+        }
     uint32_t count = lv_obj_get_child_count(root), first = 0;
     int column = lv_obj_get_style_layout(root, 0) == LV_LAYOUT_FLEX &&
                  lv_obj_get_style_flex_flow(root, 0) == LV_FLEX_FLOW_COLUMN;

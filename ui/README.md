@@ -30,7 +30,7 @@ Built with **LVGL 9.2.2** (software renderer) on a static-musl mipsel toolchain.
 | Core / loop / nav | `main.c`, `screenmgr.c` / `screens.h`, `fb_pan.c`, `ipc.c` / `ipc.h`, `config.c` |
 | Now Playing + art | `ui.c` / `ui.h`, `art.c` / `art.h`, `artcache.c`, `artstore.c` (shared cover cache), `artquota.h`, `artmigrate.h`, `saver.c`, `songinfo.c`, `npmenus.c` |
 | Library / browse | `home.c`, `library.c`, `rowpool.c` (reused list rows), `musicdb.c`, `search.c`, `playlistview.c`, `scanner.c` |
-| Text shaping | `fontft.c`, `indic.c`, `indic_faces.c`, `indic_layout.c`, `indic_rtl.c`, `indic_viewport.c` (Gurmukhi, Devanagari, Urdu, Hebrew) |
+| Text shaping | `fontft.c`, `indic.c`, `indic_faces.c`, `indic_layout.c`, `indic_rtl.c`, `indic_viewport.c` (Gurmukhi, Devanagari, Telugu, Urdu, Hebrew) |
 | Settings / features | `settings.c`, `eqcustom.c`, `quicksettings.c`, `modes.c`, `kbinput.c`, `colorpick.c`, `toast.c`, `apps.c`, `debug_ui.c`, `fwcaps.c` |
 | Connectivity | `wifi.c`, `bt.c`, `weather.c`, `lyrics.c`, `lastfm.c` / `lastfm_ui.c` |
 | Bundled third-party | `third_party/freetype-2.13.3/` (FTL), `third_party/harfbuzz-14.6.0/` (Old MIT), `third_party/SheenBidi-3.0.0/` (Apache-2.0), `sqlite3.c` (public domain), `jsmn.h` (MIT), `md5.c` (public domain), `font_*.c` (generated glyph data) |
@@ -160,6 +160,7 @@ The installer keeps the stock `mq_player` audio engine; only the UI is replaced.
   - **Noto Sans Devanagari** (SemiBold) - [`licenses/OFL-Devanagari.txt`](licenses/OFL-Devanagari.txt)
   - **Noto Naskh Arabic** (SemiBold) - [`licenses/OFL-NotoNaskhArabic.txt`](licenses/OFL-NotoNaskhArabic.txt)
   - **Noto Sans Hebrew** (SemiBold) - [`licenses/OFL-NotoSansHebrew.txt`](licenses/OFL-NotoSansHebrew.txt)
+  - **Noto Sans Telugu** (SemiBold) - [`licenses/OFL-Telugu.txt`](licenses/OFL-Telugu.txt)
 
 The "something" theme is an independent design; it is not affiliated with or endorsed by Nothing Technology Limited.
 

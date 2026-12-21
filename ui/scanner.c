@@ -207,6 +207,10 @@ static void legacy_decode(const unsigned char *s, size_t n, char *out, int cap){
     *o = 0;
 }
 
+void scanner_legacy_text(const char *s, int n, char *out, int cap){
+    legacy_decode((const unsigned char *)s, n > 0 ? (size_t)n : 0, out, cap);
+}
+
 /* Decode an ID3 text-frame body (enc byte already consumed by caller). enc: 0=Latin1,
  * 1=UTF-16 w/ BOM, 2=UTF-16BE, 3=UTF-8. Writes a NUL-terminated UTF-8 string into out. */
 static void id3_decode(int enc, const unsigned char *in, int n, char *out, int cap){

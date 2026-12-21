@@ -31,8 +31,12 @@ wifiscan_test: ../wifiscan.c wifiscan_test.c ../wifiscan.h ../wifi.c
 	{ cat wifiscan_test.c; sed -n '/^static int wifi_scan_snapshot(/,/^}/p' ../wifi.c; } | \
 	    $(CC) $(CFLAGS) -I.. ../wifiscan.c -x c - -o $@
 
+lrc_test: ../lrc.h lrc_test.c
+	$(CC) $(CFLAGS) -Wno-unused-function -I.. lrc_test.c -o $@
+
 .PHONY: run clean
-run: config_test playstate_test motion_test wifiscan_test addmusic_test
+run: lrc_test config_test playstate_test motion_test wifiscan_test addmusic_test
+	./lrc_test
 	./config_test
 	@echo "--- playstate ---"
 	./playstate_test
