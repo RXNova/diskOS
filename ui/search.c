@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
+#include "round.h"
 #include "indic.h"
 #include "screens.h"
 #include "theme.h"
@@ -30,13 +31,12 @@ static void search_layout(int active){
         lv_obj_align(g_bar_lbl, LV_ALIGN_LEFT_MID, 14, 0);
         if(g_clear) lv_obj_set_pos(g_clear, 264, 81);
         if(g_hint) lv_obj_add_flag(g_hint, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_set_pos(g_results, 40, 124); lv_obj_set_size(g_results, 280, 198);
+        lv_obj_set_pos(g_results, 40, 124); lv_obj_set_size(g_results, 280, 236);
         lv_obj_remove_flag(g_results, LV_OBJ_FLAG_HIDDEN);
     } else {
-        if(g_back){ if(ui_edge_nav()) lv_obj_set_pos(g_back, 0, 140); else lv_obj_set_pos(g_back, 72, 24); }   /* shared header position in both empty and result states */
-        if(g_back && !ui_edge_nav()) lv_obj_set_ext_click_area(g_back, 10);
-        lv_obj_set_size(g_bar, ui_edge_nav() ? 150 : 128, 40);  /* the header Back (x72..116) stays clear of it */
-        lv_obj_align(g_bar, LV_ALIGN_CENTER, 0, -8);            /* centred; narrow enough that the arrow clears its left edge */
+        if(g_back){ if(ui_edge_nav()) lv_obj_set_pos(g_back, 0, 140); }   /* shared header position in both empty and result states */
+        lv_obj_set_size(g_bar, 192, 44);   /* under 200: a theme takes a wider one for a list row */
+        lv_obj_align(g_bar, LV_ALIGN_CENTER, 0, -8);
         lv_obj_set_width(g_bar_lbl, LV_SIZE_CONTENT);
         lv_obj_set_style_text_align(g_bar_lbl, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_align(g_bar_lbl, LV_ALIGN_CENTER, 0, 0);
@@ -77,7 +77,7 @@ static void rebuild(const char *q){
         lv_obj_t *row = lv_obj_create(g_results);
         lv_obj_remove_style_all(row);
         lv_obj_set_size(row, 268, 46);
-        lv_obj_set_style_radius(row, 8, 0);
+        lv_obj_set_style_radius(row, 23, 0);
         lv_obj_set_style_bg_color(row, TC(LIST_PRESSED), LV_STATE_PRESSED);
         lv_obj_set_style_bg_opa(row, LV_OPA_70, LV_STATE_PRESSED);
         lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
@@ -146,7 +146,7 @@ void search_create(lv_obj_t *root){
     g_bar = lv_button_create(root);
     lv_obj_remove_style_all(g_bar);
     lv_obj_set_ext_click_area(g_bar, 2);
-    lv_obj_set_style_radius(g_bar, 12, 0);
+    lv_obj_set_style_radius(g_bar, 22, 0);
     lv_obj_set_style_bg_color(g_bar, TC(SURFACE), 0);
     lv_obj_set_style_bg_opa(g_bar, LV_OPA_COVER, 0);
     ui_on(g_bar, bar_cb, LV_EVENT_CLICKED, NULL, "search.bar", UI_CORE);
@@ -195,7 +195,7 @@ void search_create(lv_obj_t *root){
     lv_obj_set_flex_align(g_results, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_row(g_results, 6, 0);
     lv_obj_set_style_pad_bottom(g_results, 44, 0);   /* last rows scroll clear of the round bottom bezel */
-    lv_obj_set_scroll_dir(g_results, LV_DIR_VER);
+    lv_obj_set_scroll_dir(g_results, LV_DIR_VER); round_list(g_results);
     lv_obj_set_scrollbar_mode(g_results, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_flag(g_results, LV_OBJ_FLAG_SCROLL_MOMENTUM);
 

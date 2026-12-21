@@ -1,3 +1,4 @@
+#include "round.h"
 #include "indic.h"
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
@@ -330,7 +331,7 @@ static void fb_bind(row_slot_t *s, int fresh){
     }
     row_slot_reset(s);
     lv_obj_t *r=s->row,*ic=s->label[0],*nm=s->label[1],*ch=s->label[2];
-    lv_obj_set_size(r,268,46); lv_obj_set_style_radius(r,8,0);
+    lv_obj_set_size(r,268,46); lv_obj_set_style_radius(r,23,0);
     lv_obj_set_style_bg_color(r,TC(LIST_PRESSED),LV_STATE_PRESSED);
     lv_obj_set_style_bg_opa(r,LV_OPA_70,LV_STATE_PRESSED);
     kit_row_layout(r,KIT_ROW_ICON);
@@ -472,7 +473,7 @@ void folderbrowser_create(lv_obj_t *root){
     lv_obj_set_flex_flow(g_list, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(g_list, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_row(g_list, 6, 0);
-    lv_obj_set_scroll_dir(g_list, LV_DIR_VER);
+    lv_obj_set_scroll_dir(g_list, LV_DIR_VER); round_list(g_list);
     lv_obj_set_scrollbar_mode(g_list, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_flag(g_list, LV_OBJ_FLAG_SCROLL_MOMENTUM);
 

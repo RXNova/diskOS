@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
+#include "round.h"
 #include "indic.h"
 #include "rowpool.h"
 #include "screens.h"
@@ -97,7 +98,7 @@ static lv_obj_t *base_row(void){
     lv_obj_t *r = lv_obj_create(g_list);
     lv_obj_remove_style_all(r);
     lv_obj_set_size(r, 268, ROW_H);
-    lv_obj_set_style_radius(r, 10, 0);
+    lv_obj_set_style_radius(r, 24, 0);
     lv_obj_set_style_bg_color(r, TC(LIST_PRESSED), LV_STATE_PRESSED);
     lv_obj_set_style_bg_opa(r, LV_OPA_70, LV_STATE_PRESSED);
     lv_obj_clear_flag(r, LV_OBJ_FLAG_SCROLLABLE);
@@ -521,13 +522,11 @@ static void az_btn_cb(lv_event_t *e){
 static void az_show(int on){
     if(on) lv_obj_clear_flag(g_az_btn, LV_OBJ_FLAG_HIDDEN);
     else { lv_obj_add_flag(g_az_btn, LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(g_grid, LV_OBJ_FLAG_HIDDEN); }
-    /* the list sits on the centre line, except when the A-Z button needs the right edge: then it steps left for it */
     if(g_list){
-        lv_obj_set_x(g_list, on ? 30 : 37);
         g_rows.x = 9;
         for(int j=0;j<g_rows.capacity;j++) if(g_rows.slots[j].row)
             lv_obj_set_x(g_rows.slots[j].row,g_rows.x);
-        lv_obj_set_flex_align(g_list, LV_FLEX_ALIGN_START, on ? LV_FLEX_ALIGN_START : LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+        lv_obj_set_flex_align(g_list, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     }
 }
 
@@ -632,7 +631,7 @@ static void hdr_btn(lv_obj_t *row, int x, const char *txt, lv_event_cb_t cb){
     lv_obj_t *b = lv_button_create(row);
     lv_obj_remove_style_all(b);
     lv_obj_set_size(b, 128, 44); lv_obj_set_pos(b, x, 4);
-    lv_obj_set_style_radius(b, 12, 0);
+    lv_obj_set_style_radius(b, 22, 0);
     lv_obj_set_style_bg_color(b, TC(SURFACE), 0);
     lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(b, TC(SURFACE_PRESSED), LV_STATE_PRESSED);
@@ -651,11 +650,11 @@ static void add_album_cover_header(const char *album, const char *artist){
     lv_obj_remove_style_all(r);
     artist = mdb_artist_missing(artist) ? "Unknown artist" : artist;
     int has_artist = 1;
-    int hdr_h = has_artist ? 196 : 172;
+    int hdr_h = has_artist ? 180 : 156;
     lv_obj_set_size(r, 286, hdr_h);   /* full list width so the cover screen-centres */
     g_hdr_extra_px = hdr_h + 4;        /* +flex pad_row: the A-Z scroll math subtracts this leading height */
     lv_obj_clear_flag(r, LV_OBJ_FLAG_SCROLLABLE);
-    const int CX = 7;   /* the list sits at x30/w286 (centre 173); +7 puts TOP_MID content at screen-centre 180 */
+    const int CX = 0, TOP = 0;   /* the list is on the screen's centre line */
 
     /* Resolve the album's cached 148px cover (first track that has one) into a ROTATING /tmp file so
      * LVGL's image cache can't serve a previous album's bitmap for a reused filename. */
@@ -672,11 +671,11 @@ static void add_album_cover_header(const char *album, const char *artist){
     if(src[0]){
         lv_obj_t *img = lv_image_create(r);
         lv_image_set_src(img, src);                         /* native 148x148 BMP (no scale/rotate: SW renderer) */
-        lv_obj_align(img, LV_ALIGN_TOP_MID, CX, 10);
+        lv_obj_align(img, LV_ALIGN_TOP_MID, CX, TOP);
     } else {                                                /* art-less album -> dark tile with its initial */
         lv_obj_t *ph = lv_obj_create(r);
         lv_obj_remove_style_all(ph);
-        lv_obj_set_size(ph, 148, 148); lv_obj_align(ph, LV_ALIGN_TOP_MID, CX, 10);
+        lv_obj_set_size(ph, 148, 148); lv_obj_align(ph, LV_ALIGN_TOP_MID, CX, TOP);
         lv_obj_set_style_bg_color(ph, TC(SURFACE_RAISED), 0);
         lv_obj_set_style_bg_opa(ph, LV_OPA_COVER, 0);
         lv_obj_set_style_radius(ph, 12, 0);
@@ -705,7 +704,7 @@ static void add_album_cover_header(const char *album, const char *artist){
         lv_label_set_text(a, artist);
         lv_obj_set_style_text_font(a, TF(USER_16), 0);
         lv_obj_set_style_text_color(a, TC(TEXT_MUTED), 0);
-        lv_obj_align(a, LV_ALIGN_TOP_MID, CX, 166);
+        lv_obj_align(a, LV_ALIGN_TOP_MID, CX, TOP + 154);
     }
 }
 
@@ -716,7 +715,7 @@ static void add_play_header(int centered){
     lv_obj_remove_style_all(r);
     lv_obj_set_size(r, centered ? 286 : 268, ROW_H);
     lv_obj_clear_flag(r, LV_OBJ_FLAG_SCROLLABLE);
-    int base = centered ? 16 : 0;                 /* r-local 16 => screen-centre (list is at x30/w286) */
+    int base = centered ? 9 : 0;                  /* the pair is 268 wide, in the middle of its row */
     hdr_btn(r, base,       tr_sym(LV_SYMBOL_PLAY, "Play All"), play_all_cb);
     hdr_btn(r, base + 140, tr_sym(LV_SYMBOL_SHUFFLE, "Shuffle"), shuffle_all_cb);
     g_has_header = 1;
@@ -740,7 +739,7 @@ static void add_plist_row(int centered){
     lv_obj_remove_style_all(r);
     lv_obj_set_size(r, centered ? 286 : 268, ROW_H);
     lv_obj_clear_flag(r, LV_OBJ_FLAG_SCROLLABLE);
-    hdr_btn(r, (centered ? 16 : 0) + 70, tr_sym(LV_SYMBOL_PLUS, "Playlist"), add_plist_cb);   /* centred under the pair above */
+    hdr_btn(r, (centered ? 9 : 0) + 70, tr_sym(LV_SYMBOL_PLUS, "Playlist"), add_plist_cb);   /* centred under the pair above */
     g_has_header = 2;                            /* Play All / Shuffle + this row */
 }
 
@@ -1222,13 +1221,13 @@ void library_create(lv_obj_t *root){
 
     g_list = lv_obj_create(root);
     lv_obj_remove_style_all(g_list);
-    lv_obj_set_pos(g_list, 30, LIST_Y); lv_obj_set_size(g_list, 286, LIST_H);
+    lv_obj_set_pos(g_list, 37, LIST_Y); lv_obj_set_size(g_list, 286, LIST_H);
     lv_obj_set_style_bg_opa(g_list, LV_OPA_TRANSP, 0);
     lv_obj_set_style_pad_bottom(g_list, 44, 0);   /* round bottom bezel */
     lv_obj_set_style_pad_row(g_list, 4, 0);
     lv_obj_set_flex_flow(g_list, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(g_list, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
-    lv_obj_set_scroll_dir(g_list, LV_DIR_VER);
+    lv_obj_set_flex_align(g_list, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_scroll_dir(g_list, LV_DIR_VER); round_list(g_list);
     lv_obj_set_scrollbar_mode(g_list, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_flag(g_list, LV_OBJ_FLAG_SCROLL_MOMENTUM);
     lv_obj_add_event_cb(g_list, list_scroll_cb, LV_EVENT_SCROLL_BEGIN, NULL);
@@ -1236,7 +1235,7 @@ void library_create(lv_obj_t *root){
     /* "A-Z" button (bottom-right) opens the alphabet grid */
     g_az_btn = lv_button_create(root);
     lv_obj_remove_style_all(g_az_btn);
-    lv_obj_set_pos(g_az_btn, 302, 158); lv_obj_set_size(g_az_btn, 44, 44);
+    lv_obj_set_pos(g_az_btn, 312, 158); lv_obj_set_size(g_az_btn, 44, 44);
     lv_obj_set_style_radius(g_az_btn, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(g_az_btn, TC(SURFACE_RAISED), 0);
     lv_obj_set_style_bg_opa(g_az_btn, LV_OPA_90, 0);

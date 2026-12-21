@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
+#include "round.h"
 #include "screens.h"
 #include "theme.h"
 #include "theme_kit.h"
@@ -59,12 +60,12 @@ static void app_row_cb(lv_event_t *e){
 static void lastfm_row_cb(lv_event_t *e){ if(lv_event_get_code(e)==LV_EVENT_CLICKED) lastfm_open(); }
 static void settings_row_cb(lv_event_t *e){ if(lv_event_get_code(e)==LV_EVENT_CLICKED) screen_show(SCR_SETTINGS); }
 
-/* one app tile in the 2-wide grid (g_list is ROW_WRAP): a big glyph over a small caption */
+/* one round app tile in the 2-wide grid (g_list is ROW_WRAP): a big glyph over a small caption */
 static void make_tile(const char *icon, const lv_font_t *ifont, const char *name, lv_event_cb_t cb, void *ud){
     lv_obj_t *r = lv_button_create(g_list);
     lv_obj_remove_style_all(r);
-    lv_obj_set_size(r, 128, 108);
-    lv_obj_set_style_radius(r, 18, 0);
+    lv_obj_set_size(r, 120, 120);
+    lv_obj_set_style_radius(r, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(r, TC(SURFACE), 0);
     lv_obj_set_style_bg_opa(r, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(r, TC(SURFACE_PRESSED), LV_STATE_PRESSED);
@@ -75,12 +76,15 @@ static void make_tile(const char *icon, const lv_font_t *ifont, const char *name
     lv_label_set_text(ic, icon);
     lv_obj_set_style_text_font(ic, ifont, 0);
     lv_obj_set_style_text_color(ic, TC(TEXT_PRIMARY), 0);
-    lv_obj_align(ic, LV_ALIGN_TOP_MID, 0, 22);
+    lv_obj_align(ic, LV_ALIGN_TOP_MID, 0, 28);
     lv_obj_t *l = lv_label_create(r);
     lv_label_set_text(l, name);
     lv_obj_set_style_text_font(l, TF(UI_14), 0);
     lv_obj_set_style_text_color(l, TC(TEXT_SECONDARY), 0);
-    lv_obj_align(l, LV_ALIGN_BOTTOM_MID, 0, -14);
+    lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
+    lv_obj_set_size(l, 92, lv_font_get_line_height(TF(UI_14)));   /* the circle's width at that height */
+    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(l, LV_ALIGN_BOTTOM_MID, 0, -28);
 }
 
 void apps_reload(void){
@@ -104,14 +108,14 @@ void apps_create(lv_obj_t *root){
 
     g_list = lv_obj_create(root);
     lv_obj_remove_style_all(g_list);
-    lv_obj_set_pos(g_list, 44, 74); lv_obj_set_size(g_list, 272, 252);
-    lv_obj_set_style_pad_bottom(g_list, 44, 0);   /* bottom tile row scrolls clear of the round bezel */
+    lv_obj_set_pos(g_list, 44, 74); lv_obj_set_size(g_list, 272, 286);
+    lv_obj_set_style_pad_bottom(g_list, 60, 0);   /* bottom tile row scrolls clear of the round bezel */
     lv_obj_set_style_bg_opa(g_list, LV_OPA_TRANSP, 0);
     lv_obj_set_style_pad_row(g_list, 10, 0);
     lv_obj_set_style_pad_column(g_list, 10, 0);
-    lv_obj_set_flex_flow(g_list, LV_FLEX_FLOW_ROW_WRAP);   /* 2-wide tile grid (128px tiles + 10 gap) */
+    lv_obj_set_flex_flow(g_list, LV_FLEX_FLOW_ROW_WRAP);   /* 2-wide tile grid (120px tiles + 10 gap) */
     lv_obj_set_flex_align(g_list, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_scroll_dir(g_list, LV_DIR_VER);
+    lv_obj_set_scroll_dir(g_list, LV_DIR_VER); round_box(g_list);
     lv_obj_set_scrollbar_mode(g_list, LV_SCROLLBAR_MODE_OFF);
 
     apps_reload();

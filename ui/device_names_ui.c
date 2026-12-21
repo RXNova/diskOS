@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "round.h"
 #include "device_names_ui.h"
 #include "names_reset.h"
 #include "names.h"
@@ -90,7 +91,7 @@ static void action(const char *text,lv_event_cb_t cb,const char *id){
     lv_obj_t *b=lv_button_create(list); lv_obj_remove_style_all(b);
     lv_obj_set_size(b,248,46); lv_obj_remove_flag(b,LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_bg_color(b,TC(SURFACE),0); lv_obj_set_style_bg_opa(b,LV_OPA_COVER,0);
-    lv_obj_set_style_radius(b,12,0);
+    lv_obj_set_style_radius(b,22,0);
     lv_obj_t *l=label(b,text,THEME_FONT_UI_16); lv_obj_set_width(l,224); lv_obj_center(l);
     ui_on(b,cb,LV_EVENT_CLICKED,NULL,id,UI_CORE);
     if(!view.ready || view.busy || view.reset_pending) lv_obj_add_state(b,LV_STATE_DISABLED);
@@ -101,7 +102,7 @@ static void render(void){
     list=lv_obj_create(root); lv_obj_remove_style_all(list);
     lv_obj_set_pos(list,56,112); lv_obj_set_size(list,248,220);
     lv_obj_set_flex_flow(list,LV_FLEX_FLOW_COLUMN); lv_obj_set_style_pad_row(list,10,0);
-    lv_obj_set_style_pad_bottom(list,44,0); lv_obj_set_scroll_dir(list,LV_DIR_VER);
+    lv_obj_set_style_pad_bottom(list,44,0); lv_obj_set_scroll_dir(list,LV_DIR_VER); round_list(list);
     lv_obj_set_scrollbar_mode(list,LV_SCROLLBAR_MODE_OFF);
     const char *v=value();
     label(list,view.ready ? (*v ? v : "Stock defaults") : "Checking...",THEME_FONT_USER_20);

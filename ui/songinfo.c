@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
+#include "round.h"
 #include "indic.h"
 #include "screens.h"
 #include "theme.h"
@@ -256,7 +257,7 @@ void songinfo_create(lv_obj_t *root)
     lv_obj_set_style_pad_row(list, 12, 0);
     lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(list, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);   /* cells on the centre line */
-    lv_obj_set_scroll_dir(list, LV_DIR_VER);
+    lv_obj_set_scroll_dir(list, LV_DIR_VER); round_list(list);
     lv_obj_set_scrollbar_mode(list, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_flag(list, LV_OBJ_FLAG_SCROLL_MOMENTUM);
 

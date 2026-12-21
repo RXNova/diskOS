@@ -861,6 +861,7 @@ lv_obj_t *ui_title_label(lv_obj_t *root, const char *title, const lv_font_t *fac
     lv_label_set_text(t, tr(title));
     return t;
 }
+#define HEADER_LEAD 22   /* px from the arrow's left edge to the title */
 void ui_headers_fit(lv_obj_t *root){
     if(!root) return;
     lv_obj_t *t = NULL, *back = NULL;
@@ -910,18 +911,15 @@ void ui_headers_fit(lv_obj_t *root){
     int line_gap = 2, top = 32, pad = !strcmp(theme_kit()->id, "blueprint") ? 10 : 0;
     int cap = !strcmp(theme_kit()->id, "bauhaus");
     int edge = !back || lv_obj_get_width(back) <= 30;
-    int room = ui_round_width(top + 2, 12);
-    if(!edge && back){
-        int right = lv_obj_get_x(back) + lv_obj_get_width(back) + 12;
-        if(room > 2 * (180 - right)) room = 2 * (180 - right);
-    }
+    const int lead = edge ? 0 : HEADER_LEAD;      /* the arrow in front of the title: the two are centred as one */
+    int room = ui_round_width(top + 2, 12) - lead;
     lv_point_t single;
     indic_text_get_size(&single, text, font, ls, line_gap, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
     if(single.y > lh || single.x > room - 2 * pad){
         /* Search the wider chord before omitting any library-name suffix. */
-        top = edge ? 48 : 76;
+        top = edge ? 48 : 34;
         for(; top <= 84; top += 2){
-            room = ui_round_width(top + 2, 12);
+            room = ui_round_width(top + 2, 12) - lead;
             if(room > 300) room = 300;
             if(rtl_header) {
                 lv_point_t wrapped;
@@ -950,8 +948,21 @@ void ui_headers_fit(lv_obj_t *root){
            lv_obj_get_style_pad_right(t, 0) != (360 - room) / 2 + pad) lv_obj_set_style_pad_hor(t, (360 - room) / 2 + pad, 0);
         lv_obj_set_pos(t, 0, 0); lv_obj_set_size(t, 360, LV_SIZE_CONTENT);
     } else {
-        lv_obj_set_pos(t, 180 - room / 2, top - headroom);
-        lv_obj_set_size(t, room, LV_SIZE_CONTENT);
+        int box = room;
+        if(lead){                                 /* the box hugs the words, so the arrow sits right in front of them */
+            lv_point_t words;
+            indic_text_get_size(&words, fitted_text, font, ls, line_gap, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+            box = LV_MIN(room, words.x + 2 * pad + 2);
+            int bw = LV_MAX(box + lead + 24, 96), bx = 180 - (box + lead) / 2 - 12;
+            if(bw > box + lead + 24) bx = 180 - bw / 2;
+            int bh = LV_MAX(44, words.y + 18), by = top + words.y / 2 - bh / 2;
+            if(lv_obj_get_x(back) != bx || lv_obj_get_y(back) != by) lv_obj_set_pos(back, bx, by);
+            if(lv_obj_get_width(back) != bw || lv_obj_get_height(back) != bh) lv_obj_set_size(back, bw, bh);
+            lv_obj_t *arrow = lv_obj_get_child(back, 0);
+            if(arrow) lv_obj_align(arrow, LV_ALIGN_LEFT_MID, 180 - (box + lead) / 2 - bx, 0);
+        }
+        lv_obj_set_pos(t, 180 - (box + lead) / 2 + lead, top - headroom);
+        lv_obj_set_size(t, box, LV_SIZE_CONTENT);
     }
     if(rtl_header) {
         lv_point_t wrapped;
@@ -1006,9 +1017,9 @@ lv_obj_t *kit_default_header(lv_obj_t *root, const char *title, lv_event_cb_t ba
 {
     lv_obj_t *back = lv_button_create(root);
     lv_obj_remove_style_all(back);
-    lv_obj_set_pos(back, 72, 24); lv_obj_set_size(back, 44, 40);   /* inset from the clipped corner */
-    lv_obj_set_ext_click_area(back, 10);                            /* easier near the round bezel */
-    lv_obj_set_style_radius(back, 20, 0);
+    lv_obj_set_pos(back, 104, 20); lv_obj_set_size(back, 152, 44);  /* the arrow and the title are one button (ui_headers_fit) */
+    lv_obj_set_ext_click_area(back, 6);
+    lv_obj_set_style_radius(back, 22, 0);
     lv_obj_set_style_bg_color(back, TC(LIST_PRESSED), LV_STATE_PRESSED);
     lv_obj_set_style_bg_opa(back, LV_OPA_70, LV_STATE_PRESSED);
     ui_on(back, back_cb ? back_cb : ui_header_back_cb, LV_EVENT_CLICKED, NULL, "nav.back", UI_CORE);
@@ -1017,10 +1028,11 @@ lv_obj_t *kit_default_header(lv_obj_t *root, const char *title, lv_event_cb_t ba
     lv_label_set_text(ic, LV_SYMBOL_LEFT);
     lv_obj_set_style_text_font(ic, TF(UI_20), 0);
     lv_obj_set_style_text_color(ic, TC(TEXT_SECONDARY), 0);
-    lv_obj_align(ic, LV_ALIGN_CENTER, 0, -2);
+    lv_obj_align(ic, LV_ALIGN_LEFT_MID, 12, 0);
 
     lv_obj_t *t = ui_title_label(root, title, TF(HEADER));
     if(theme_trait(THEME_TRAIT_DOT_TITLES)){
+        lv_obj_align(ic, LV_ALIGN_CENTER, 0, -2);
         /* dot-matrix title across the top, upper case; the back arrow moves to the left edge, mid-height */
         /* the dot face, or its smaller size when the title is too long for the top band; the box follows the face
          * with 6 px of headroom (the dot glyphs rise above the line box) so the caps never clip */

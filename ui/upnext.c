@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
+#include "round.h"
 #include "indic.h"
 #include "screens.h"
 #include "theme.h"
@@ -161,7 +162,7 @@ static void un_add_row(int i){
     lv_obj_t *r = lv_button_create(g_un_list);
     lv_obj_remove_style_all(r);
     lv_obj_set_size(r, 268, 52);
-    lv_obj_set_style_radius(r, 10, 0);
+    lv_obj_set_style_radius(r, 24, 0);
     lv_obj_set_style_bg_color(r, (cur ? TC(SURFACE_RAISED) : TC(SURFACE)), 0);
     lv_obj_set_style_bg_opa(r, cur ? LV_OPA_COVER : LV_OPA_50, 0);
     lv_obj_set_style_bg_color(r, TC(RAISED_PRESSED), LV_STATE_PRESSED);
@@ -317,7 +318,7 @@ void upnext_create(lv_obj_t *root){
     lv_obj_set_flex_flow(g_un_list, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(g_un_list, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_row(g_un_list, 6, 0);
-    lv_obj_set_scroll_dir(g_un_list, LV_DIR_VER);
+    lv_obj_set_scroll_dir(g_un_list, LV_DIR_VER); round_list(g_un_list);
     lv_obj_set_scrollbar_mode(g_un_list, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_flag(g_un_list, LV_OBJ_FLAG_SCROLL_MOMENTUM);
 }

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
+#include "round.h"
 #include "fwcaps.h"
 #include "theme.h"
 #include "theme_kit.h"
@@ -554,7 +555,7 @@ static void qscfg_row(lv_obj_t *list, const char *label, int id, int on){
     lv_obj_t *row = lv_button_create(list);
     lv_obj_remove_style_all(row);
     lv_obj_set_size(row, 268, 50);
-    lv_obj_set_style_radius(row, 12, 0);
+    lv_obj_set_style_radius(row, 25, 0);
     lv_obj_set_style_bg_color(row, TC(SURFACE), 0);
     lv_obj_set_style_bg_opa(row, LV_OPA_70, 0);
     lv_obj_set_style_bg_color(row, TC(SURFACE_PRESSED), LV_STATE_PRESSED);
@@ -605,7 +606,7 @@ void qsconfig_refresh(void){
     lv_obj_set_style_pad_bottom(list, 44, 0);
     lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(list, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_scroll_dir(list, LV_DIR_VER);
+    lv_obj_set_scroll_dir(list, LV_DIR_VER); round_list(list);
     lv_obj_set_scrollbar_mode(list, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_flag(list, LV_OBJ_FLAG_SCROLL_MOMENTUM);
 

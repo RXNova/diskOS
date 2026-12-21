@@ -39,7 +39,7 @@ void ui_toast(const char *msg)
     lv_obj_remove_style_all(g_toast);
     lv_obj_set_style_bg_color(g_toast, TC(SURFACE_RAISED), 0);
     lv_obj_set_style_bg_opa(g_toast, LV_OPA_COVER, 0);
-    lv_obj_set_style_radius(g_toast, 16, 0);
+    lv_obj_set_style_radius(g_toast, 24, 0);
     lv_obj_set_style_pad_all(g_toast, 12, 0);
     lv_obj_set_size(g_toast, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
     lv_obj_set_style_max_width(g_toast, 230, 0);   /* round-screen: bottom chord is narrow, keep the pill inside it */

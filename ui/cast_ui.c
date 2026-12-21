@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include "round.h"
 #include "remote_browse.h"
 #include "cast_ui.h"
 #ifndef CAST_UI_MODEL_ONLY
@@ -199,9 +200,9 @@ static void render(int ph){
         lv_obj_t *l = lv_obj_create(s_body); lv_obj_remove_style_all(l);
         lv_obj_set_size(l, 300, 250); lv_obj_set_style_pad_bottom(l, 44, 0); lv_obj_set_style_pad_row(l, 6, 0);
         lv_obj_set_flex_flow(l, LV_FLEX_FLOW_COLUMN); lv_obj_set_flex_align(l, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        lv_obj_set_scroll_dir(l, LV_DIR_VER); lv_obj_set_scrollbar_mode(l, LV_SCROLLBAR_MODE_OFF);
+        lv_obj_set_scroll_dir(l, LV_DIR_VER); round_box(l); lv_obj_set_scrollbar_mode(l, LV_SCROLLBAR_MODE_OFF);
         for(int i = 0; i < (int)P.d.n; i++){
-            lv_obj_t *r = lv_button_create(l); lv_obj_remove_style_all(r); lv_obj_set_size(r, 266, 40); lv_obj_set_style_radius(r, 12, 0);
+            lv_obj_t *r = lv_button_create(l); lv_obj_remove_style_all(r); lv_obj_set_size(r, 266, 40); lv_obj_set_style_radius(r, 20, 0);
             lv_obj_set_style_bg_opa(r, LV_OPA_COVER, 0); lv_obj_set_style_bg_color(r, TC(SURFACE), 0); lv_obj_set_style_bg_color(r, TC(SURFACE_PRESSED), LV_STATE_PRESSED);
             ui_on(r, row_cb, LV_EVENT_CLICKED, (void *)(((uintptr_t)P.gen << 8) | (unsigned)i), "beam.row", UI_CORE);
             lv_obj_t *n = lv_label_create(r); lv_label_set_text(n, P.d.r[i].name); lv_label_set_long_mode(n, LV_LABEL_LONG_DOT); lv_obj_set_size(n, 154, 20);
@@ -280,7 +281,7 @@ void cast_ui_create(lv_obj_t *root){
     s_body = lv_obj_create(root); lv_obj_remove_style_all(s_body);
     lv_obj_set_size(s_body, 300, 270); lv_obj_set_pos(s_body, 30, 70);
     lv_obj_set_flex_flow(s_body, LV_FLEX_FLOW_COLUMN); lv_obj_set_style_pad_row(s_body, 8, 0);
-    lv_obj_set_scroll_dir(s_body, LV_DIR_VER); lv_obj_set_scrollbar_mode(s_body, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_scroll_dir(s_body, LV_DIR_VER); round_list(s_body); lv_obj_set_scrollbar_mode(s_body, LV_SCROLLBAR_MODE_OFF);
 }
 #ifdef DISKOS_HOST
 void cast_ui_return_preview(int single){

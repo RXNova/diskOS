@@ -4,6 +4,7 @@
 #include "indic.h"
 #include "rowpool.h"
 #include "theme_kit.h"
+#include "round.h"
 #include "theme.h"
 #include "screens.h"
 #include "ui_dialog.h"
@@ -288,6 +289,7 @@ static void before_redraw(lv_event_t *e){
         uint32_t n = lv_obj_get_child_count(top);
         for(uint32_t i = 0; i < n; i++) kit_pass(lv_obj_get_child(top, (int32_t)i));
     }
+    round_pass();         /* rows follow the round glass, after a theme sized them */
     ui_dialog_pass();     /* after styling: shared dialogs measure with their final theme (every theme, Default too) */
 }
 
