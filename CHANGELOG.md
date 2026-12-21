@@ -4,6 +4,19 @@ All notable changes to diskOS are documented here.
 
 Entries follow the Keep a Changelog format, with Added, Changed, and Fixed categories where applicable.
 
+## [Unreleased]
+
+### Changed
+
+- Keyboard: taller keys and a wider space bar, with Cancel beside the text field and the keyboard's
+  own OK key to save. A preview shows the letter under your finger; slide to another letter to
+  correct it before you lift. Holding backspace keeps deleting instead of clearing the whole field.
+
+### Fixed
+
+- Keyboard: a touch between keys or just past the end of a row now goes to the nearest key, and a
+  tap that moves a little is no longer dropped.
+
 ## [1.2.3] - 2026-11-19
 
 Adds low-battery notices with a safe turn-off at empty, sort tags, featured artists as their own

@@ -205,7 +205,7 @@ Artist, album artist and album sort tags set the order of Artists, Albums, A-Z a
 
 ### Search and keyboard
 
-Tap Search on Home or in Quick Settings, then tap the wider search field below the page title to open the on-screen keyboard. Search matches indexed song, artist, and album information and shows song results; tap a result to play it, or tap X to clear the query. The keyboard has case, number and symbol, space, backspace, OK, and cancel controls; hold backspace to clear the field. Search shows at most 80 results and asks you to narrow a longer match list. Text over the input limit shows "Text too long" instead of being cut short.
+Tap Search on Home or in Quick Settings, then tap the wider search field below the page title to open the on-screen keyboard. Search matches indexed song, artist, and album information and shows song results; tap a result to play it, or tap X to clear the query. The keyboard has case, number and symbol, space, backspace, OK, and cancel controls. A touch goes to the nearest key and a preview shows the letter; slide to another letter to correct it, or up off the keys to type nothing, then lift. Hold backspace to keep deleting. Search shows at most 80 results and asks you to narrow a longer match list. Text over the input limit shows "Text too long" instead of being cut short.
 
 <table>
 <tr>
