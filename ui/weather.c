@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
+#include "round.h"
 #include "screens.h"
 #include "theme.h"
 #include "theme_kit.h"
@@ -500,7 +501,7 @@ void weather_app_create(lv_obj_t *root)
     lv_obj_set_flex_flow(body, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(body, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_row(body, 8, 0);
-    lv_obj_set_scroll_dir(body, LV_DIR_VER);
+    lv_obj_set_scroll_dir(body, LV_DIR_VER); round_list(body);
     lv_obj_set_scrollbar_mode(body, LV_SCROLLBAR_MODE_OFF);
 
     s_appwfont = *TF(UI_22);

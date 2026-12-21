@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
+#include "round.h"
 #include "custom_picker_ui.h"
 #include "custom_saver_picker.h"
 #include "custom_saver_overlay.h"
@@ -699,7 +700,7 @@ void custom_picker_create(lv_obj_t *root){
     lv_obj_set_flex_flow(s_list, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(s_list, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_row(s_list, 6, 0);
-    lv_obj_set_scroll_dir(s_list, LV_DIR_VER);
+    lv_obj_set_scroll_dir(s_list, LV_DIR_VER); round_box(s_list);
     lv_obj_set_scrollbar_mode(s_list, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_flag(s_list, LV_OBJ_FLAG_SCROLL_MOMENTUM);
     lv_obj_add_flag(s_list, LV_OBJ_FLAG_HIDDEN);

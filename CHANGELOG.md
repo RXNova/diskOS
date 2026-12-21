@@ -21,11 +21,19 @@ Entries follow the Keep a Changelog format, with Added, Changed, and Fixed categ
 - Page swipes follow your finger too: Back from the left edge (also between Library lists), Home to
   Apps, and Now Playing to Options or back. The page you are going to shows beneath or beside the one
   you are leaving, and a slow swipe counts now.
+- Round layout on every list, in all themes: rows are widest across the middle, narrow along the edge
+  of the glass and fade out at the bottom instead of being cut off. The last row can be scrolled up
+  into the middle.
+- In halo, stone and something, the Back arrow and the title are one centred button. In halo, cards
+  and buttons are pill-shaped, and Apps are round tiles.
 
 ### Fixed
 
 - Keyboard: a touch between keys or just past the end of a row now goes to the nearest key, and a
   tap that moves a little is no longer dropped.
+- Date & Time: the Set button is no longer cut off at the bottom of the screen.
+- Source: the help text no longer overlaps the name above it.
+- Bauhaus theme: the arrow on Device name and similar settings no longer sits on top of the name.
 
 ## [1.2.3] - 2026-11-19
 

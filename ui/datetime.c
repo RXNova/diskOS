@@ -33,7 +33,7 @@ static lv_obj_t *roller(lv_obj_t *parent, const char *opts, int sel, int w, int 
     lv_obj_set_style_bg_color(r, TC(SURFACE), 0);
     lv_obj_set_style_bg_opa(r, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(r, 0, 0);
-    lv_obj_set_style_radius(r, 12, 0);
+    lv_obj_set_style_radius(r, 20, 0);
     lv_obj_set_style_text_font(r, TF(UI_16), 0);
     lv_obj_set_style_text_line_space(r, 6, 0);
     lv_obj_set_style_text_color(r, TC(TEXT_MUTED), 0);

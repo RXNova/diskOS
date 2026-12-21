@@ -130,6 +130,11 @@ The splash is a timed reveal, not a boot-progress indicator.
 - Prefer five or fewer visible rows at once.
 - Use 56 px compact rows and 68 px artwork rows.
 - Keep primary labels left-aligned inside the safe zone; reserve the outer edge for scrolling.
+- Give every vertical list `round_list()` (`ui/round.h`), or `round_box()` when something sits below it.
+  Rows then follow an arc 30 px inside the rim (`ROUND_GAP`) and fade below y 296. Build a row at its full
+  268 px width; do not hand-fit rows to the glass.
+- In a row, align right-hand values and arrows to the right, or place them in its right half: they follow the
+  row's right edge. Left-hand text gives up the width and ends in dots.
 - Truncate long text once; keep motion from competing with navigation.
 
 ### Artwork

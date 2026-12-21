@@ -11,6 +11,7 @@
  *                    and the pending (offline) scrobble count.
  * A 500ms timer rebuilds the body only when the state signature changes, and stops the
  * setup web server whenever we leave the screen. Round-screen-aware header (clear corners). */
+#include "round.h"
 #include "screens.h"
 #include "theme.h"
 #include "theme_kit.h"
@@ -165,7 +166,7 @@ void lastfm_create(lv_obj_t *root){
     lv_obj_set_flex_flow(g_body, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(g_body, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_row(g_body, 12, 0);
-    lv_obj_set_scroll_dir(g_body, LV_DIR_VER);
+    lv_obj_set_scroll_dir(g_body, LV_DIR_VER); round_list(g_body);
     if(!g_refresh) g_refresh = lv_timer_create(refresh_cb, 500, NULL);
 }
 void lastfm_open(void){

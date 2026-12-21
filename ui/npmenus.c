@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
+#include "round.h"
 #include "indic.h"
 #include "screens.h"
 #include "theme.h"
@@ -62,7 +63,7 @@ static lv_obj_t *menu_row(lv_obj_t *list, const char *text, lv_event_cb_t cb, vo
     lv_obj_t *r = lv_button_create(list);
     lv_obj_remove_style_all(r);
     lv_obj_set_size(r, 268, 52);
-    lv_obj_set_style_radius(r, 12, 0);
+    lv_obj_set_style_radius(r, 26, 0);
     lv_obj_set_style_bg_color(r, TC(SURFACE), 0);
     lv_obj_set_style_bg_opa(r, LV_OPA_70, 0);
     lv_obj_set_style_bg_color(r, TC(SURFACE_PRESSED), LV_STATE_PRESSED);
@@ -90,12 +91,13 @@ static lv_obj_t *panel_header(lv_obj_t *root, const char *title){
 static lv_obj_t *panel_list(lv_obj_t *root){
     lv_obj_t *list = lv_obj_create(root);
     lv_obj_remove_style_all(list);
-    lv_obj_set_pos(list, 46, 76); lv_obj_set_size(list, 280, 250);
+    lv_obj_set_pos(list, 40, 70); lv_obj_set_size(list, 280, 250);
     lv_obj_set_style_pad_bottom(list, 44, 0);   /* last row scrolls clear of the round bottom bezel */
     lv_obj_set_style_bg_opa(list, LV_OPA_TRANSP, 0);
     lv_obj_set_style_pad_row(list, 10, 0);
     lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_scroll_dir(list, LV_DIR_VER);
+    lv_obj_set_flex_align(list, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_scroll_dir(list, LV_DIR_VER); round_list(list);
     lv_obj_set_scrollbar_mode(list, LV_SCROLLBAR_MODE_OFF);
     return list;
 }
@@ -386,8 +388,8 @@ static void nphub_populate(void){
         else lv_obj_remove_flag(g_hub_dots[i], LV_OBJ_FLAG_HIDDEN);
     }
     theme_title_text(g_hub_header, tr(rx ? "AIRPLAY" : "Options"));
-    lv_obj_set_pos(g_hub_list, rx ? 60 : 46, rx ? 108 : 76);
-    lv_obj_set_size(g_hub_list, rx ? 240 : 280, rx ? 144 : 250);
+    lv_obj_set_pos(g_hub_list, rx ? 60 : 40, rx ? 108 : 70);
+    lv_obj_set_size(g_hub_list, rx ? 240 : 280, rx ? 252 : 290);
     lv_obj_set_style_text_color(g_hub_header, rx ? theme_preset_color(0, THEME_CLR_ACCENT_PRIMARY) : g_hub_color, 0);
     if(rx){
         lv_obj_t *row = menu_row(g_hub_list, "Return to Local", hub_local_cb, NULL);

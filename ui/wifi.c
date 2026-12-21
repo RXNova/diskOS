@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
+#include "round.h"
 #include "screens.h"
 #include "wifi.h"
 #include "i18n.h"
@@ -1060,7 +1061,7 @@ void wifi_info_create(lv_obj_t *root){
     lv_obj_set_style_pad_row(g_info_list, 8, 0);
     lv_obj_set_flex_flow(g_info_list, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(g_info_list, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_scroll_dir(g_info_list, LV_DIR_VER);
+    lv_obj_set_scroll_dir(g_info_list, LV_DIR_VER); round_list(g_info_list);
     lv_obj_set_scrollbar_mode(g_info_list, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_flag(g_info_list, LV_OBJ_FLAG_SCROLL_MOMENTUM);
 }
@@ -1367,7 +1368,7 @@ void wifi_create(lv_obj_t *root){
     lv_obj_t *trow = lv_obj_create(root);
     lv_obj_remove_style_all(trow);
     lv_obj_set_pos(trow, 50, 64); lv_obj_set_size(trow, 208, 48);
-    lv_obj_set_style_radius(trow, 12, 0);
+    lv_obj_set_style_radius(trow, 24, 0);
     lv_obj_set_style_bg_color(trow, TC(SURFACE), 0);
     lv_obj_set_style_bg_opa(trow, LV_OPA_70, 0);
     lv_obj_clear_flag(trow, LV_OBJ_FLAG_SCROLLABLE);
@@ -1386,9 +1387,8 @@ void wifi_create(lv_obj_t *root){
 
     lv_obj_t *rb = lv_button_create(root);
     lv_obj_remove_style_all(rb);
-    lv_obj_set_pos(rb, 266, 72); lv_obj_set_size(rb, 36, 32);
-    lv_obj_set_ext_click_area(rb, 8);
-    lv_obj_set_style_radius(rb, 10, 0);
+    lv_obj_set_pos(rb, 266, 66); lv_obj_set_size(rb, 44, 44);
+    lv_obj_set_style_radius(rb, 22, 0);
     lv_obj_set_style_bg_color(rb, TC(SURFACE), 0);
     lv_obj_set_style_bg_opa(rb, LV_OPA_70, 0);
     lv_obj_set_style_bg_color(rb, TC(SURFACE_PRESSED), LV_STATE_PRESSED);
@@ -1408,7 +1408,7 @@ void wifi_create(lv_obj_t *root){
     lv_obj_set_style_pad_row(g_list, 6, 0);
     lv_obj_set_flex_flow(g_list, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(g_list, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_scroll_dir(g_list, LV_DIR_VER);
+    lv_obj_set_scroll_dir(g_list, LV_DIR_VER); round_list(g_list);
     lv_obj_set_scrollbar_mode(g_list, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_flag(g_list, LV_OBJ_FLAG_SCROLL_MOMENTUM);
 }

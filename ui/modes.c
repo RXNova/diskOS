@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
+#include "round.h"
 #include "screens.h"
 #include "theme.h"
 #include "theme_kit.h"
@@ -369,18 +370,17 @@ void modes_create(lv_obj_t *root){
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
 
     /* back button (kept out of the clipped top-left corner) */
-    lv_obj_t *title = ui_header(root, tr("Source"));
-    if(theme_preset() == 0) lv_obj_set_y(title, 54);
+    ui_header(root, tr("Source"));
 
     /* vertical list of mode rows */
     lv_obj_t *col = lv_obj_create(root);
     lv_obj_remove_style_all(col);
-    lv_obj_set_size(col, 260, 176); lv_obj_set_pos(col, 50, 100);
+    lv_obj_set_size(col, 260, 290); lv_obj_set_pos(col, 50, 70);
     lv_obj_set_style_pad_bottom(col, 44, 0);   /* last mode row scrolls clear of the round bezel */
     lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(col, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_row(col, 6, 0);
-    lv_obj_set_scroll_dir(col, LV_DIR_VER);
+    lv_obj_set_scroll_dir(col, LV_DIR_VER); round_list(col);
     lv_obj_set_scrollbar_mode(col, LV_SCROLLBAR_MODE_OFF);
 
     for(int i=0;i<N_MODES;i++){
@@ -389,8 +389,8 @@ void modes_create(lv_obj_t *root){
         g_row[i] = row;
         lv_obj_remove_style_all(row);
         int subtitle = MODES[i].action != 0 && MODES[i].action != 2;
-        lv_obj_set_size(row, 260, subtitle ? 60 : 52);
-        lv_obj_set_style_radius(row, 12, 0);
+        lv_obj_set_size(row, 260, subtitle ? 64 : 52);
+        lv_obj_set_style_radius(row, 26, 0);
         lv_obj_set_style_bg_color(row, TC(SURFACE), 0);
         lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
         lv_obj_set_style_bg_color(row, TC(SURFACE_PRESSED), LV_STATE_PRESSED);
@@ -398,7 +398,7 @@ void modes_create(lv_obj_t *root){
 
         lv_obj_t *nm = lv_label_create(row);
         lv_label_set_text(nm, tr(MODES[i].name));
-        lv_obj_set_pos(nm, 16, subtitle ? 7 : 16);
+        lv_obj_set_pos(nm, 16, subtitle ? 6 : 16);
         /* Both text lines end before the shared 40 px selection column. */
         const int text_width = 260 - 16 - 40;
         lv_obj_set_width(nm, text_width);
@@ -409,7 +409,7 @@ void modes_create(lv_obj_t *root){
         lv_obj_t *sb = lv_label_create(row);
         lv_label_set_text(sb, tr(MODES[i].sub));
         if(!subtitle) lv_obj_add_flag(sb, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_set_pos(sb, 16, 25);
+        lv_obj_set_pos(sb, 16, 28);
         lv_obj_set_style_text_line_space(sb, 0, 0);
         lv_obj_set_height(sb, 2 * lv_font_get_line_height(TF(UI_12)));   /* two lines keep the full receiver hint in the row */
         lv_obj_set_width(sb, text_width);
