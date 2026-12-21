@@ -9,6 +9,7 @@
 #include "custom_saver_overlay.h"
 #include "books.h"
 #include "anim.h"
+#include "disc.h"
 #include "config.h"
 #include <unistd.h>
 #include "lvgl/src/others/snapshot/lv_snapshot.h"
@@ -77,8 +78,7 @@ static lv_obj_t *screen_make_root(lv_obj_t *parent)
     lv_obj_set_size(root, LV_PCT(100), LV_PCT(100));
     lv_obj_set_pos(root, 0, 0);
     theme_screen_bg(root);   /* canvas colour (+ the theme's dot grid, if it has one) */
-    /* full black square; the physical round bezel masks the shape. Clipping to a
-     * circle here just exposed the lighter screen behind at the corners. */
+    /* a full square: the glass hides its corners at rest, and disc.c draws it round while it slides */
     lv_obj_clear_flag(root, LV_OBJ_FLAG_SCROLLABLE);
     /* Slide is the only GPU-less-smooth transition (a blit, not a resample). Each root carries a
      * 1px leading-edge hairline so the sliding boundary reads as a card edge. */
@@ -102,6 +102,7 @@ static void show_raw(int which)
 {
     if (which < 0 || which >= SCR_COUNT) return;
 
+    disc_end();
     for (int i = 0; i < SCR_COUNT; i++) {
         if (s_roots[i]) lv_obj_add_flag(s_roots[i], LV_OBJ_FLAG_HIDDEN);
     }
@@ -129,6 +130,7 @@ static void scrim_off(void)
 static void anim_done_hide(lv_anim_t *a)
 {
     lv_obj_t *o = (lv_obj_t *)a->var;
+    disc_end();
     lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
     root_rest(o);        /* it faded/scaled out - restore rest state for next time it's shown */
     ui_np_title_scroll(ui_screen_backlight_on());
@@ -143,6 +145,7 @@ static int s_push_hide = -1;
 static void anim_done_push(lv_anim_t *a)
 {
     (void)a;
+    disc_end();
     int h = s_push_hide; s_push_hide = -1;
     if (h >= 0 && h < SCR_COUNT && s_roots[h]) {
         lv_obj_add_flag(s_roots[h], LV_OBJ_FLAG_HIDDEN);
@@ -236,6 +239,7 @@ static void shot_finish(void)
     if (!s_shot) return;
     lv_obj_t *o = s_shot;
     s_shot = NULL;
+    disc_end();          /* it draws from this picture */
     scrim_off();
     if (s_shot_undo) library_level_unpeel();
     lv_obj_delete(o);
@@ -248,6 +252,7 @@ static void shot_done(lv_anim_t *a){ (void)a; shot_finish(); }
 /* Stop every slide and leave only `under` in view, at rest, with `panel` (if any) free to move over it. */
 static void hold_stage(lv_obj_t *panel, lv_obj_t *under)
 {
+    disc_end();
     for (int i = 0; i < SCR_COUNT; i++) {
         if (!s_roots[i] || s_roots[i] == panel) continue;
         lv_anim_delete(s_roots[i], NULL);
@@ -286,6 +291,7 @@ int screen_drawer_begin(int opening)
     lv_obj_move_foreground(dr);
     s_hold_at = opening ? -SCR_H : lv_obj_get_style_y(dr, 0);
     s_hold = opening ? DRAWER_OPENING : DRAWER_CLOSING;
+    disc_begin(dr, s_roots[under], NULL, NULL, opening);
     ui_np_title_scroll(0);   /* a scrolling title beneath would redraw on its own during the drag */
     return 1;
 }
@@ -384,6 +390,8 @@ int screen_page_begin(int to)
     lv_obj_move_foreground(s_scrim);
     lv_obj_clear_flag(panel, LV_OBJ_FLAG_HIDDEN);
     lv_obj_move_foreground(panel);
+    disc_begin(panel, s_roots[s_hold == LEVEL_BACK ? SCR_LIBRARY : under], s_scrim, s_hold == LEVEL_BACK ? s_shot_buf : NULL,
+               s_hold == PAGE_NEXT);
     ui_np_title_scroll(0);
     return 1;
 }
@@ -470,6 +478,14 @@ static void transition(int from, int to, int dir)
     if (!nw || to == from || !s_anim) { show_raw(to); return; }
     /* The screensaver is a takeover, not hierarchical navigation - show/hide instantly. */
     if (to == SCR_SAVER || from == SCR_SAVER) { show_raw(to); return; }
+    /* The moving screen is drawn as a round disc (disc.c). A drag already has its pictures; what lies beneath may just
+     * have been refilled on arrival. */
+    int drawer = to == SCR_QUICK || from == SCR_QUICK;
+    if (od && !(drawer && page_x < 0 && (to == SCR_QUICK) != (dir > 0))) {
+        lv_obj_t *panel = dir > 0 ? nw : od, *under = dir > 0 ? od : nw;
+        if (!disc_shows(panel, under)) disc_begin(panel, under, drawer && page_x < 0 ? NULL : s_scrim, NULL, dir > 0);
+        else if (dir < 0 && to != ready) disc_under_changed();
+    }
     /* The drawer comes down over the screen it was opened on, and closing lifts it off again. A screen opened FROM the
      * drawer, and the way back to it, stay instant. */
     if ((to == SCR_QUICK || from == SCR_QUICK) && page_x < 0) {
@@ -484,6 +500,7 @@ static void transition(int from, int to, int dir)
         } else {
             anim_page_slide_y(dr, drawer_y, -SCR_H, slide_ms(SCR_H + drawer_y, POP_MS), anim_done_hide);
         }
+        disc_front();
         ui_np_title_scroll(ui_screen_backlight_on());
         return;
     }
@@ -530,6 +547,7 @@ static void transition(int from, int to, int dir)
             lv_obj_move_foreground(nw);
         }
     }
+    disc_front();
     ui_np_title_scroll(ui_screen_backlight_on());
 }
 
