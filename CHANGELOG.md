@@ -16,6 +16,11 @@ Entries follow the Keep a Changelog format, with Added, Changed, and Fixed categ
 - Keyboard: taller keys and a wider space bar, with Cancel beside the text field and the keyboard's
   own OK key to save. A preview shows the letter under your finger; slide to another letter to
   correct it before you lift. Holding backspace keeps deleting instead of clearing the whole field.
+- Quick Settings: the drawer follows your finger as you pull it down or push it up, then slides the
+  rest of the way when you lift. Let go early and it goes back.
+- Page swipes follow your finger too: Back from the left edge (also between Library lists), Home to
+  Apps, and Now Playing to Options or back. The page you are going to shows beneath or beside the one
+  you are leaving, and a slow swipe counts now.
 
 ### Fixed
 

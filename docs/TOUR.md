@@ -27,7 +27,7 @@ Home shows the time, date, battery, current song, and a weather glance when weat
 
 ### Quick Settings
 
-Pull down from the top edge to open the drawer and swipe up to close it. Drag Brightness at the top; an optional row adds previous, play or pause, and next. Choose up to six tiles under Settings > Controls > Quick Settings, or five when playback controls are shown. A tap acts immediately; holding Wi-Fi, Bluetooth, EQ, Shuffle, Gapless, High Gain, DRE, Outdoor, or Theme opens its full setting.
+Pull down from the top edge to open the drawer and push it up to close it. It follows your finger, and slides back if you let go early. Drag Brightness at the top; an optional row adds previous, play or pause, and next. Choose up to six tiles under Settings > Controls > Quick Settings, or five when playback controls are shown. A tap acts immediately; holding Wi-Fi, Bluetooth, EQ, Shuffle, Gapless, High Gain, DRE, Outdoor, or Theme opens its full setting.
 
 | Tile | Tap action |
 |---|---|
@@ -60,7 +60,7 @@ Press a volume key to change the level when that key action is set to Adjust Vol
 
 ### Back and Home gestures
 
-Swipe right from the left edge to go Back one page. Swipe up from the bottom edge of the screen to go Home. Going Home closes the screens above it; Library next opens at its top level. Slow left-edge Back swipes also work where another control does not own the gesture.
+Swipe right from the left edge to go Back one page. Swipe up from the bottom edge of the screen to go Home. Going Home closes the screens above it; Library next opens at its top level. The page follows your finger as you go Back, and in the swipes from Home to Apps and from Now Playing to Options; let go early and it slides back. Slow left-edge Back swipes also work where another control does not own the gesture.
 
 ### Screensaver and screen off
 
