@@ -33,7 +33,7 @@ Stop it with Ctrl-C. Run it again after changing the source: only the changed fi
 |---|---|
 | `--music FOLDER` | Use your own music, read-only, instead of the sample card |
 | `--screen NAME` | First screen: `home`, `library`, `nowplaying`, `settings`, `search`, `quick`, ... |
-| `--port N` | Another local port; Add Music's page gets the next one |
+| `--port N` | Another local port; Music Manager's page gets the next one |
 | `--reset` | Start again with a new Disc: forget its settings and library |
 
 Settings and the library are kept between runs in the Docker volume `diskos-emulator-data`, compiled files in
@@ -49,9 +49,10 @@ this computer only.
   `EMU_LOG_PLAYER=1 tools/emulator/run.sh` prints the commands the UI sends.
 - **Some details are guesses:** the size of a volume step, how long to hold the power key, which volume key means the
   next track, and that Play starts all songs when nothing was played yet.
-- **Add Music** works: its page is at the emulator's port plus one, <http://localhost:7071>, or press **Add Music page**
+- **Music Manager** works: its page is at the emulator's port plus one, <http://localhost:7071>, or press **Music Manager page**
   while the screen is open. The address and QR code on the Disc are the container's own and may not open from
-  your computer. With `--music` your folder is read-only, so sending fails.
+  your computer. With `--music` your folder is read-only, so sending
+  and changes to files fail.
 - **No hardware:** joining Wi-Fi, Bluetooth, Beam, AirPlay, USB and updates do not work. The battery is always
   at 78%.
 - **Some characters are missing** (some Chinese ones, for example): the Disc takes them from a font in FiiO's firmware.

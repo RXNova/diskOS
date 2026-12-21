@@ -55,18 +55,21 @@ To connect Last.fm, diskOS runs a **temporary web server on the device** at
   (device config); **offline scrobbles are queued** in `/usr/data/lastfm.queue` until they can be sent.
   Nothing Last.fm-related is sent anywhere except your device, your phone (during setup), and Last.fm.
 
-### Add Music receives files over your LOCAL network in plaintext
+### Music Manager opens your card to a browser on your LOCAL network, in plaintext
 
-Settings > Library > Add Music runs a **temporary web server on the device** at `http://<device-wifi-ip>/`
+Settings > Library > Music Manager runs a **temporary web server on the device** at `http://<device-wifi-ip>/`
 (port 8080 if 80 is taken). Important properties:
 
-- It is **plain HTTP on your Wi-Fi LAN**: the code and the files cross your local network unencrypted. Use it on a
-  network you trust.
-- It runs only while the Add Music screen is open, is bound to the Wi-Fi address, and stops after 10 minutes without
-  use. Sending needs the 6-digit code shown on the Disc; the code changes after 5 wrong tries and the server stops
+- It is **plain HTTP on your Wi-Fi LAN**: the code, song lists and files cross your local network unencrypted. Someone who
+  can watch that network can read them, and could act as your browser while the server runs. Use it on a network you trust.
+- It runs only while the Music Manager screen is open, is bound to the Wi-Fi address, and stops after 10 minutes without
+  use. Everything needs the 6-digit code shown on the Disc; the code changes after 5 wrong tries and the server stops
   after 20.
-- It only receives music, cover, lyrics, cue and playlist files, into the card's `Music` folder. It cannot list, read,
-  replace or delete what is on the card. Nothing is sent to the internet.
+- With the code, a browser can add files, see what is on the card (names, tags, covers, playlists) and download any
+  file except hidden ones. It cannot replace a file.
+- Moving, renaming, deleting and changing playlists also need **Allow** on the Disc. That lasts until you leave the screen.
+- Deleted music is kept in `.diskos/trash` on the card until you empty Trash. It can still be read from the card there.
+- Nothing is sent to the internet.
 
 ### The stock FiiO player still runs alongside diskOS
 

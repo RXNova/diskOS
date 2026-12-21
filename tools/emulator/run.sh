@@ -4,7 +4,7 @@
 set -eu
 usage() { echo "usage: $0 [--music FOLDER] [--port N] [--screen NAME] [--reset]
   --music FOLDER  use your own music (read-only) instead of the sample card
-  --port N        local port for the page (default 7070); Add Music's page gets the next one
+  --port N        local port for the page (default 7070); Music Manager's page gets the next one
   --screen NAME   first screen: home, library, nowplaying, settings, search, quick, ...
   --reset         forget the emulated Disc's settings and library first" >&2; exit 2; }
 repo=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)

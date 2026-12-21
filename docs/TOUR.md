@@ -374,7 +374,7 @@ Display controls appearance and idle behavior. Changing theme or text size redra
 
 | Row | Action and default |
 |---|---|
-| Add Music | Receive songs and album folders from a browser on the same Wi-Fi. Scan the QR code, or open the address and type the code. Files go into Music on the card; nothing already there is changed. Playback pauses while files arrive and the library is updated afterwards. It stops when you leave the screen, or after 10 minutes without use. |
+| Music Manager | Manage the card's music from a browser on the same Wi-Fi. Scan the QR code, or open the address and type the code. Send songs and album folders, browse and search, download songs, and, after you tap Allow on the Disc, edit playlists, rename, move and delete. Deleted music waits in Trash. Playback pauses while files arrive and the library is updated afterwards. A song with a cover inside its file keeps showing that one. Tags cannot be edited. Song lists saved as .m3u files on the card are not changed when a song moves. It stops when you leave the screen, or after 10 minutes without use. |
 | Tag Encoding | Auto by default: guess legacy Cyrillic (CP1251) tags and CUE-sheet text. Western keeps the previous decoding; Cyrillic reads legacy text as CP1251. Use Rescan Library after changing the choice to apply it to existing songs; valid UTF-8 and UTF-16 tags are unchanged. |
 | Rescan Library | Scan the card with progress shown; tap Stop to cancel pending scan changes. Until sort tags have been read once this row reads "Rescan for sort tags"; a rescan also reads WAV tags. |
 | Import Playlists | Import recognized .m3u and .m3u8 lists from the card. |

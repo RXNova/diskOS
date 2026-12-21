@@ -2,7 +2,9 @@
 /* Copyright (C) 2026 diskOS contributors */
 #include "addmusic.h"
 #include "addmusic_page.h"
-#include "artcache.h"            /* sd_write_begin */
+#include "artcache.h"
+#include "musicman.h"
+#include "scanner.h"
 #include "sdio.h"
 #include <arpa/inet.h>
 #include <errno.h>
@@ -39,8 +41,11 @@
 #define AM_CHUNK 65536
 #define AM_QUIET_MS 15000            /* a client that neither sends nor takes anything */
 #define AM_BATCH_MS 30000            /* a batch whose page went away */
+#define AM_EDIT_MS 8000               /* the library is scanned this long after the last change */
+#define AM_TICKET_MS 60000           /* a download must begin by then */
+#define AM_TICKETS 32
 #define AM_SPARE (16ull << 20)       /* card space left alone */
-#define AM_PATH 700                  /* bytes; the scanner takes 1024 with the card's own path */
+#define AM_PATH MM_PATH              /* bytes */
 #define AM_DEPTH 8
 #define AM_TRIES 5                   /* wrong codes before a new one is shown */
 #define AM_TRIES_ALL 20              /* ... before the server stops */
@@ -58,9 +63,12 @@ typedef struct {
     enum { C_HEAD, C_BODY, C_SEND, C_DRAIN } st;
     int64_t last;
     char head[AM_HEAD + 1]; int n;
-    char small[256];
+    char small[1100];
     const char *out; size_t len, off;       /* the answer: its header from small[], then body */
     const char *body; size_t blen;
+    char *heap;                             /* the body, when it was made for this answer */
+    int file; uint64_t left;                /* or a file (-1 = none), sent in pieces of heap[] */
+    int leased;                             /* ... from the card */
     int owns;                               /* this client's upload holds the card */
 } client;
 
@@ -72,7 +80,10 @@ static struct {
     char path[AM_PATH];
     int64_t rate_at; uint64_t rate_got;
 } U = { .dir = -1, .fd = -1 };
+static struct { char id[33]; char path[AM_PATH]; int64_t at; } T[AM_TICKETS];
+static int g_ticket;
 static int64_t g_batch_at, g_used_at;
+static int64_t g_edit_at;            /* under g_mu */
 static char *g_chunk;
 
 static int64_t now_ms(void){ struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000ll + t.tv_nsec / 1000000; }
@@ -87,13 +98,6 @@ int addmusic_type(const char *name){
     for(unsigned i = 0; i < sizeof SONG / sizeof *SONG; i++) if(!strcasecmp(dot + 1, SONG[i])) return 2;
     for(unsigned i = 0; i < sizeof WITH / sizeof *WITH; i++) if(!strcasecmp(dot + 1, WITH[i])) return 1;
     return 0;
-}
-/* length of the UTF-8 character at s, 0 if it is not one */
-static int utf8_len(const unsigned char *s){
-    int n = s[0] < 0x80 ? 1 : s[0] >= 0xC2 && s[0] <= 0xDF ? 2 : (s[0] & 0xF0) == 0xE0 ? 3 : s[0] >= 0xF0 && s[0] <= 0xF4 ? 4 : 0;
-    for(int i = 1; i < n; i++) if((s[i] & 0xC0) != 0x80) return 0;
-    if((s[0] == 0xE0 && s[1] < 0xA0) || (s[0] == 0xED && s[1] > 0x9F) || (s[0] == 0xF0 && s[1] < 0x90) || (s[0] == 0xF4 && s[1] > 0x8F)) return 0;
-    return n;
 }
 int addmusic_clean_path(const char *in, char *out, int cap){
     int o = 0, depth = 0;
@@ -118,27 +122,6 @@ int addmusic_clean_path(const char *in, char *out, int cap){
     out[o] = 0;
     return 0;
 }
-static int hex(char c){ return c >= '0' && c <= '9' ? c - '0' : (c |= 32) >= 'a' && c <= 'f' ? c - 'a' + 10 : -1; }
-/* a query value, percent-decoded; -1 = missing, malformed or too long */
-static int query(const char *q, const char *key, char *out, int cap){
-    size_t k = strlen(key); int o = 0;
-    for(; q && *q; q = strchr(q, '&'), q = q ? q + 1 : NULL){
-        if(strncmp(q, key, k) || q[k] != '=') continue;
-        for(q += k + 1; *q && *q != '&'; q++){
-            int c = (unsigned char)*q;
-            if(c == '%'){
-                int a = hex(q[1]), b = a < 0 ? -1 : hex(q[2]);
-                if(b < 0 || !(c = a << 4 | b)) return -1;
-                q += 2;
-            }
-            if(o >= cap - 1) return -1;
-            out[o++] = (char)c;
-        }
-        out[o] = 0;
-        return 0;
-    }
-    return -1;
-}
 static int number(const char *s, uint64_t *v){
     if(!*s || strlen(s) > 18) return -1;
     for(*v = 0; *s; s++){ if(*s < '0' || *s > '9') return -1; *v = *v * 10 + (uint64_t)(*s - '0'); }
@@ -146,7 +129,7 @@ static int number(const char *s, uint64_t *v){
 }
 static uint64_t query_number(const char *q, const char *key){
     char b[24]; uint64_t v;
-    return query(q, key, b, sizeof b) || number(b, &v) ? 0 : v;
+    return query_value(q, key, b, sizeof b) || number(b, &v) ? 0 : v;
 }
 
 /* ---- the card ---- */
@@ -162,26 +145,12 @@ static int dir_open(int at, const char *name, int make){
         fd = openat(at, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     return fd;
 }
-/* The folder that holds Music/<path>. *leaf = its last part. -1 with errno; ENOENT when it is not there and !make */
-static int dir_of(const char *path, int make, const char **leaf){
-    char part[256];
-    int root = open(g_card, O_RDONLY | O_DIRECTORY | O_CLOEXEC), d;
-    if(root < 0) return -1;
-    d = dir_open(root, "Music", make); close(root);
-    for(const char *s; d >= 0 && (s = strchr(path, '/')); path = s + 1){
-        snprintf(part, sizeof part, "%.*s", (int)(s - path), path);
-        int in = dir_open(d, part, make), e = errno;
-        close(d); d = in; errno = e;
-    }
-    *leaf = path;
-    return d;
-}
 /* NULL = it may be sent. With the lease held. */
 static const char *refusal(const char *path, uint64_t size){
     struct statvfs v; struct stat st; const char *leaf;
     if(!addmusic_type(path)) return "type";
     if(!size) return "empty";
-    int d = dir_of(path, 0, &leaf);
+    int d = musicman_dir_of(g_card, path, 0, &leaf);
     if(d >= 0){
         int there = !fstatat(d, leaf, &st, AT_SYMLINK_NOFOLLOW), e = errno;
         close(d);
@@ -260,7 +229,7 @@ static const char *upload_write(const char *b, size_t n){
 static const char *upload_finish(void){
     struct stat st; const char *leaf, *no = NULL;
     int bad = fsync(U.fd); bad |= close(U.fd); U.fd = -1;
-    int d = bad ? -1 : dir_of(U.path, 1, &leaf);
+    int d = bad ? -1 : musicman_dir_of(g_card, U.path, 1, &leaf);
     if(d < 0) no = "card";
     else if(!fstatat(d, leaf, &st, AT_SYMLINK_NOFOLLOW)) no = "exists";
     else if(errno != ENOENT || renameat(U.dir, PART, d, leaf)) no = "card";
@@ -286,6 +255,23 @@ static void answer(client *c, int status, const char *type, const char *body, si
     c->st = C_SEND;
 }
 static void say(client *c, int status, const char *word){ answer(c, status, "text/plain", word, strlen(word)); }
+static void hand(client *c, char *json, size_t n){ c->heap = json; answer(c, 200, "application/json", json, n); }
+/* sends size bytes of an open file from where it stands and closes it; as an attachment when it has a name */
+static void send_file(client *c, int fd, unsigned long long size, const char *type, const char *name){
+    int o;
+    if( !(c->heap = malloc(AM_CHUNK))){ close(fd); say(c, 409, "card"); return; }
+    o = snprintf(c->small, sizeof c->small, "HTTP/1.1 200 OK\r\nContent-Type: %s\r\nContent-Length: %llu\r\nCache-Control: no-store\r\n"
+        "X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n", type, size);
+    if(name){
+        o += snprintf(c->small + o, sizeof c->small - (size_t)o, "Content-Disposition: attachment; filename*=UTF-8''");
+        for(const unsigned char *s = (const unsigned char *)name; *s && o < (int)sizeof c->small - 10; s++)
+            o += snprintf(c->small + o, sizeof c->small - (size_t)o, strchr("-_.", *s) || (unsigned)(*s | 32) - 'a' < 26 || (unsigned)*s - '0' < 10 ? "%c" : "%%%02X", *s);
+        o += snprintf(c->small + o, sizeof c->small - (size_t)o, "\r\n");
+    }
+    o += snprintf(c->small + o, sizeof c->small - (size_t)o, "\r\n");
+    c->out = c->small; c->len = (size_t)o; c->off = 0; c->body = NULL;
+    c->file = fd; c->left = size; c->st = C_SEND;
+}
 static void refuse(client *c, const char *why){
     if(!strcmp(why, "card")){ pthread_mutex_lock(&g_mu); g_st.failed++; pthread_mutex_unlock(&g_mu); }
     say(c, 409, why);
@@ -336,27 +322,116 @@ static void login(client *c){
         atomic_store(&g_run, 0);
     }
 }
+static void edited(void){ pthread_mutex_lock(&g_mu); g_edit_at = now_ms(); g_st.edits++; pthread_mutex_unlock(&g_mu); }
+/* asks on the Disc, unless it was allowed already */
+static int may_change(void){
+    pthread_mutex_lock(&g_mu);
+    int ok = g_st.allowed; if(!ok) g_st.asking = 1;
+    pthread_mutex_unlock(&g_mu);
+    return ok;
+}
+static void state(client *c){
+    struct statvfs v; am_status_t s; char *b = malloc(200);
+    if(!b){ say(c, 409, "failed"); return; }
+    int card = sd_io_begin(); if(card){ card = !statvfs(g_card, &v); sd_io_end(); }
+    addmusic_status(&s);
+    int n = snprintf(b, 200, "{\"free\":%llu,\"size\":%llu,\"allowed\":%d,\"asking\":%d,\"scanning\":%d,\"changes\":%u}",
+        card ? (unsigned long long)v.f_bavail * v.f_frsize : 0ull, card ? (unsigned long long)v.f_blocks * v.f_frsize : 0ull,
+        s.allowed, s.asking, scanner_active() ? 1 : 0, s.changes + s.edits);
+    hand(c, b, (size_t)n);
+}
+static void cover(client *c, const char *path){                  /* the small picture the Disc has made for this song; else the one it came with */
+    const char *leaf, *type = NULL; struct stat st; long long at = 0; unsigned long long size = 0;
+    char abs[1024], tmp[] = "/tmp/diskos-web-XXXXXX"; int fd = mkstemp(tmp);
+    if(fd < 0){ say(c, 409, "failed"); return; }
+    close(fd); snprintf(abs, sizeof abs, "%s/%s", g_card, path);
+    fd = artcache_get_cover_background(abs, tmp) ? -1 : open(tmp, O_RDONLY | O_CLOEXEC);
+    unlink(tmp);
+    if(fd >= 0 && !fstat(fd, &st)){ send_file(c, fd, (unsigned long long)st.st_size, "image/bmp", NULL); return; }
+    if(!sd_io_begin()){ say(c, 409, "card"); return; }
+    for(int i = 0; i < 2 && !type; i++){
+        if(fd >= 0) close(fd);
+        int d = i ? -1 : musicman_dir_of(g_card, path, 0, &leaf);
+        fd = i ? musicman_folder_cover(g_card, path) : d < 0 ? -1 : openat(d, leaf, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+        if(d >= 0) close(d);
+        if(fd >= 0) type = musicman_picture(fd, &at, &size);
+    }
+    if(type && lseek(fd, (off_t)at, SEEK_SET) >= 0){
+        send_file(c, fd, size, type, NULL);
+        if(c->file >= 0){ c->leased = 1; return; }
+    } else { if(fd >= 0) close(fd); say(c, 404, "missing"); }
+    sd_io_end();
+}
+/* a download is a plain link, which cannot carry the token: it gets a ticket that works once */
+static void ticket(client *c, const char *path){
+    unsigned char r[16]; int i = g_ticket++ % AM_TICKETS;
+    if(randomness(r, sizeof r)){ say(c, 409, "failed"); return; }
+    for(int k = 0; k < 16; k++) snprintf(T[i].id + 2 * k, 3, "%02x", r[k]);
+    snprintf(T[i].path, sizeof T[i].path, "%s", path); T[i].at = now_ms();
+    say(c, 200, T[i].id);                                        /* answered long before 32 more are asked for */
+}
+static void download(client *c, const char *id){
+    int i = 0; struct stat st; const char *leaf;
+    while(i < AM_TICKETS && (!T[i].id[0] || !same(id, T[i].id) || now_ms() - T[i].at > AM_TICKET_MS)) i++;
+    if(i == AM_TICKETS){ say(c, 404, "missing"); return; }
+    T[i].id[0] = 0; g_used_at = now_ms();
+    if(!sd_io_begin()){ say(c, 409, "card"); return; }
+    int d = musicman_dir_of(g_card, T[i].path, 0, &leaf), fd = d < 0 ? -1 : openat(d, leaf, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    if(d >= 0) close(d);
+    if(fd < 0 || fstat(fd, &st) || !S_ISREG(st.st_mode)){ if(fd >= 0) close(fd); sd_io_end(); say(c, 404, "missing"); return; }
+    send_file(c, fd, (unsigned long long)st.st_size, "application/octet-stream", leaf);
+    if(c->file >= 0) c->leased = 1; else sd_io_end();
+}
+static void manage(client *c, const char *method, const char *what, const char *q){
+    int kind = musicman_kind(what); char *json; size_t n;
+    if(!kind || strcmp(method, kind == MM_CHANGE ? "POST" : "GET")){ say(c, 404, "missing"); return; }
+    if(kind == MM_CHANGE && !may_change()){ say(c, 409, "ask"); return; }
+    if(U.by && kind == MM_CHANGE){ say(c, 409, "busy"); return; }
+    if(!lease_begin()){ say(c, 409, "card"); return; }
+    const char *no = musicman(g_card, what, q, &json, &n);
+    lease_end();
+    /* moving rows also drops their sort names, which a scan reads again */
+    if(!no && (!strcmp(what, "move") || !strcmp(what, "trash/add") || !strcmp(what, "trash/back"))) edited();
+    if(no) say(c, 409, no); else hand(c, json, n);
+}
 /* the header is complete: c->head, terminated, with `extra` body bytes after it */
 static void request(client *c, const char *extra, size_t have){
-    char method[8], target[3 * AM_PATH + 200], value[40], raw[AM_PATH], path[AM_PATH];
-    if(sscanf(c->head, "%7s %2299s", method, target) != 2){ say(c, 400, "request"); return; }
-    _Static_assert(sizeof target >= 2300, "sscanf width");
+    char method[8], target[AM_HEAD], value[40], raw[AM_PATH], in[AM_PATH], path[AM_PATH];
+    if(sscanf(c->head, "%7s %4095s", method, target) != 2){ say(c, 400, "request"); return; }
+    _Static_assert(sizeof target >= 4096, "sscanf width");
     char *q = strchr(target, '?');
     if(q) *q++ = 0;
     if(!strcmp(method, "GET") && !strcmp(target, "/")){ answer(c, 200, "text/html; charset=utf-8", AM_PAGE, sizeof AM_PAGE - 1); return; }
     if(!strcmp(method, "POST") && !strcmp(target, "/login")){ login(c); return; }
+    if(!strcmp(method, "GET") && !strncmp(target, "/get/", 5)){ download(c, target + 5); return; }
+    int api = !strncmp(target, "/api/", 5);
     int check = !strcmp(method, "GET") && !strcmp(target, "/check"), put = !strcmp(method, "PUT") && !strcmp(target, "/file");
     int done = !strcmp(method, "POST") && !strcmp(target, "/done");
-    if(!check && !put && !done){ say(c, 404, "missing"); return; }
+    if(!check && !put && !done && !api){ say(c, 404, "missing"); return; }
     if(header(c->head, "X-Token", value, sizeof value) || !same(value, g_token)){ say(c, 403, "token"); return; }
-    g_used_at = g_batch_at = now_ms();
+    if(!strcmp(target, "/api/state") && !strcmp(method, "GET")){ state(c); return; }      /* a waiting page is not use */
+    g_used_at = now_ms();
+    if(api){
+        const char *what = target + 5; int get = !strcmp(method, "GET");
+        if(!get && !strcmp(what, "allow")) say(c, 200, may_change() ? "yes" : "ask");
+        else if((get && !strcmp(what, "cover")) || (!get && !strcmp(what, "ticket"))){
+            if(!q || query_value(q, "p", path, sizeof path) || !musicman_path_ok(path)) say(c, 409, "name");
+            else if(get) cover(c, path); else ticket(c, path);
+        } else manage(c, method, what, q ? q : "");
+        return;
+    }
+    g_batch_at = now_ms();
     if(done){
         pthread_mutex_lock(&g_mu); if(!g_st.receiving) g_st.busy = 0; pthread_mutex_unlock(&g_mu);
         say(c, 200, "ok");
         return;
     }
     uint64_t size = 0;
-    if(query(q, "p", raw, sizeof raw) || addmusic_clean_path(raw, path, sizeof path)){ say(c, 409, "name"); return; }
+    /* into Music, or the folder d as a listing named it */
+    if(query_value(q, "d", in, sizeof in)) snprintf(in, sizeof in, "Music");
+    int o = in[0] ? snprintf(path, sizeof path, "%s/", in) : 0;
+    if((in[0] && !musicman_path_ok(in)) || o >= AM_PATH || query_value(q, "p", raw, sizeof raw) || addmusic_clean_path(raw, path + o, AM_PATH - o)
+       || !musicman_path_ok(path)){ say(c, 409, "name"); return; }
     if(check){
         const char *no = "card";
         size = query_number(q, "s");
@@ -376,7 +451,10 @@ static void request(client *c, const char *extra, size_t have){
 }
 static void client_close(client *c){
     if(c->owns) upload_end();
-    close(c->fd); c->fd = -1;
+    if(c->file >= 0) close(c->file);
+    if(c->leased) sd_io_end();
+    free(c->heap);
+    close(c->fd); memset(c, 0, sizeof *c); c->fd = c->file = -1;
 }
 static void client_step(client *c, int64_t t){
     if(c->st == C_HEAD){
@@ -404,6 +482,13 @@ static void client_step(client *c, int64_t t){
         c->off += (size_t)w; c->last = t;
         if(c->off < c->len) return;
         if(c->body){ c->out = c->body; c->len = c->blen; c->off = 0; c->body = NULL; return; }
+        if(c->left){                                              /* the next piece of a file */
+            ssize_t r = c->leased && !sd_io_allowed() ? -1 : read(c->file, c->heap, c->left < AM_CHUNK ? (size_t)c->left : AM_CHUNK);
+            if(r <= 0){ client_close(c); return; }                /* too short: the browser sees a failed download */
+            c->left -= (uint64_t)r; c->out = c->heap; c->len = (size_t)r; c->off = 0;
+            if(c->leased) g_used_at = t;
+            return;
+        }
         shutdown(c->fd, SHUT_WR); c->st = C_DRAIN;            /* closing on unread bytes would lose the answer */
     } else {
         ssize_t r = recv(c->fd, g_chunk, AM_CHUNK, 0);
@@ -428,7 +513,7 @@ static void *serve(void *arg){
     g_chunk = malloc(AM_CHUNK);
     int64_t net_at = now_ms();
     am_state_t why = AM_OFF;
-    for(int i = 0; cs && i < AM_CLIENTS; i++) cs[i].fd = -1;
+    for(int i = 0; cs && i < AM_CLIENTS; i++) cs[i].fd = cs[i].file = -1;
     if(cs && g_chunk && lease_begin()){                       /* a part left by a lost power supply */
         int root = open(g_card, O_RDONLY | O_DIRECTORY | O_CLOEXEC), d = root < 0 ? -1 : dir_open(root, PART_DIR, 0);
         if(d >= 0){ unlinkat(d, PART, 0); close(d); }
@@ -451,11 +536,12 @@ static void *serve(void *arg){
             if(fd >= 0 && !c) close(fd);
             else if(fd >= 0){
                 fcntl(fd, F_SETFD, FD_CLOEXEC); fcntl(fd, F_SETFL, O_NONBLOCK);
-                memset(c, 0, sizeof *c); c->fd = fd; c->last = t;
+                memset(c, 0, sizeof *c); c->fd = fd; c->file = -1; c->last = t;
             }
         }
         for(int i = 0; i < AM_CLIENTS; i++)
             if(cs[i].fd >= 0 && t - cs[i].last > (cs[i].st == C_DRAIN ? 2000 : AM_QUIET_MS)) client_close(&cs[i]);
+        for(int i = 0; i < AM_CLIENTS; i++) if(cs[i].fd >= 0 && cs[i].leased && !sd_io_allowed()) client_close(&cs[i]);
         if(U.by && !sd_io_allowed()){ client *c = U.by; upload_end(); refuse(c, "card"); }
         if(!U.by && t - g_batch_at > AM_BATCH_MS){ pthread_mutex_lock(&g_mu); g_st.busy = 0; pthread_mutex_unlock(&g_mu); }
         if(t - g_used_at > AM_IDLE_MS){ why = AM_ENDED_IDLE; break; }
@@ -470,10 +556,11 @@ static void *serve(void *arg){
     }
     close(lfd);
     free(cs); free(g_chunk); g_chunk = NULL;
-    memset(g_token, 0, sizeof g_token);
+    memset(g_token, 0, sizeof g_token); memset(T, 0, sizeof T);
+    musicman_end();
     pthread_mutex_lock(&g_mu);
     if(g_st.state != AM_ENDED_CODES) g_st.state = why;
-    g_st.busy = g_st.joined = g_st.receiving = 0; g_st.code[0] = 0;
+    g_st.busy = g_st.joined = g_st.receiving = g_st.asking = g_st.allowed = 0; g_st.code[0] = 0;
     pthread_mutex_unlock(&g_mu);
     atomic_store(&g_live, 0);
     return NULL;
@@ -495,11 +582,11 @@ int addmusic_start(const char *ipv4, const char *card){
         if(bind(fd, (struct sockaddr *)(void *)&a, sizeof a) || listen(fd, 8)){ close(fd); fd = -1; }
     }
     if(fd < 0) return -1;
-    unsigned changes = g_st.changes;                          /* the thread is gone: nobody else writes this */
+    unsigned changes = g_st.changes, edits = g_st.edits;      /* the thread is gone: nobody else writes these */
     pthread_mutex_lock(&g_mu);
-    memset(&g_st, 0, sizeof g_st); g_st.changes = changes; g_st.state = AM_ON; g_st.port = port;
+    memset(&g_st, 0, sizeof g_st); g_st.changes = changes; g_st.edits = edits; g_st.state = AM_ON; g_st.port = port;
     pthread_mutex_unlock(&g_mu);
-    g_wrong = 0; g_used_at = g_batch_at = now_ms();
+    g_wrong = 0; g_used_at = g_batch_at = now_ms(); g_edit_at = 0;
     atomic_store(&g_run, 1); atomic_store(&g_live, 1);
     pthread_t th;
     if(new_code() || pthread_create(&th, NULL, serve, (void *)(intptr_t)fd)){
@@ -512,4 +599,8 @@ int addmusic_start(const char *ipv4, const char *card){
 }
 void addmusic_stop(void){ atomic_store(&g_run, 0); }
 int  addmusic_running(void){ return atomic_load(&g_live); }
-void addmusic_status(am_status_t *out){ pthread_mutex_lock(&g_mu); *out = g_st; pthread_mutex_unlock(&g_mu); }
+void addmusic_status(am_status_t *out){
+    pthread_mutex_lock(&g_mu); *out = g_st; int64_t at = g_edit_at; pthread_mutex_unlock(&g_mu);
+    out->editing = out->state == AM_ON && at && now_ms() - at < AM_EDIT_MS;
+}
+void addmusic_allow(int yes){ pthread_mutex_lock(&g_mu); g_st.allowed = yes && g_st.state == AM_ON; g_st.asking = 0; pthread_mutex_unlock(&g_mu); }

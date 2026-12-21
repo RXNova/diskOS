@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
-/* Settings > Library > Add Music (SCR_ADDMUSIC): the address and code to open on a phone or computer, then the progress.
- * The receiver (addmusic.c) runs only while this screen is open; the saver, a dark panel and Quick Settings over it count
+/* Settings > Library > Music Manager (SCR_ADDMUSIC): the address and code to open on a phone or computer, then the progress,
+ * and the question whether that browser may change things. The server (addmusic.c) runs only while this screen is open; the saver, a dark panel and Quick Settings over it count
  * as open. The timer lives as long as there is something to watch, including the scan that follows. */
 #include "addmusic.h"
 #include "ipc.h"
@@ -24,11 +24,11 @@
 #define CARD "/tmp/sdcard"
 int ui_screen_backlight_on(void);
 
-enum { V_NONE, V_WIFI, V_SOURCE, V_CARD, V_STARTING, V_INVITE, V_JOINED, V_BUSY, V_DONE, V_IDLE, V_CODES };
+enum { V_NONE, V_WIFI, V_SOURCE, V_CARD, V_STARTING, V_INVITE, V_JOINED, V_ASK, V_BUSY, V_DONE, V_IDLE, V_CODES };
 static lv_obj_t *g_body, *g_ring, *g_big, *g_count, *g_name, *g_note;
 static lv_timer_t *g_timer;
 static int g_view, g_paused, g_was_busy;
-static unsigned g_scanned;               /* the additions the last scan has seen */
+static unsigned g_scanned, g_scanned_edits;   /* the additions and changes the last scan has seen */
 static char g_shown[64], g_ip[16];       /* what the invitation shows */
 
 static int wlan_ip(char *out, int n){
@@ -51,9 +51,9 @@ static lv_obj_t *text(const char *s, const lv_font_t *font, theme_color_role_t c
     lv_obj_set_style_text_color(l, theme_color(color), 0);
     return l;
 }
-static void button(const char *s, lv_event_cb_t cb, const char *action){
+static void button(const char *s, lv_event_cb_t cb, const char *action, int main){
     lv_obj_t *b = lv_button_create(g_body);
-    lv_color_t accent = ui_current_accent();
+    lv_color_t accent = main ? ui_current_accent() : TC(SURFACE_STRONG);
     lv_obj_set_size(b, 190, 48);
     lv_obj_set_style_radius(b, 24, 0);
     lv_obj_set_style_shadow_width(b, 0, 0);
@@ -68,6 +68,8 @@ static void button(const char *s, lv_event_cb_t cb, const char *action){
 }
 static void wifi_cb(lv_event_t *e){ (void)e; wifi_open(); }
 static int start(void){ return wlan_ip(g_ip, sizeof g_ip) && addmusic_start(g_ip, CARD) == 0; }
+static void allow_cb(lv_event_t *e){ (void)e; addmusic_allow(1); g_view = V_NONE; }
+static void refuse_cb(lv_event_t *e){ (void)e; addmusic_allow(0); g_view = V_NONE; }
 static void again_cb(lv_event_t *e){ (void)e; start(); g_view = V_NONE; }
 
 static void songs(char *b, size_t n, int count){
@@ -83,10 +85,10 @@ static void build(int view, const am_status_t *st){
     lv_obj_set_flex_align(g_body, view == V_INVITE ? LV_FLEX_ALIGN_START : LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     switch(view){
     case V_WIFI:
-        text(tr("Connect to Wi-Fi to add music from a phone or computer"), TF(UI_18), THEME_CLR_TEXT_PRIMARY);
-        button(tr("Wi-Fi"), wifi_cb, "addmusic.wifi");
+        text(tr("Connect to Wi-Fi to manage music from a phone or computer"), TF(UI_18), THEME_CLR_TEXT_PRIMARY);
+        button(tr("Wi-Fi"), wifi_cb, "addmusic.wifi", 1);
         break;
-    case V_SOURCE: text(tr("Return to local playback to add music"), TF(UI_18), THEME_CLR_TEXT_PRIMARY); break;
+    case V_SOURCE: text(tr("Return to local playback to manage music"), TF(UI_18), THEME_CLR_TEXT_PRIMARY); break;
     case V_CARD: text(tr("SD card is not ready"), TF(UI_18), THEME_CLR_TEXT_PRIMARY); break;
     case V_STARTING: text(tr("Starting..."), TF(UI_18), THEME_CLR_TEXT_SECONDARY); break;
     case V_INVITE: {
@@ -108,7 +110,14 @@ static void build(int view, const am_status_t *st){
         break; }
     case V_JOINED:
         text(tr("Connected"), TF(UI_24), THEME_CLR_TEXT_PRIMARY);
-        text(tr("Choose songs or drop album folders in the browser"), TF(UI_16), THEME_CLR_TEXT_SECONDARY);
+        text(tr("Go on in the browser"), TF(UI_16), THEME_CLR_TEXT_SECONDARY);
+        if(st->allowed) text(tr("Changes allowed until you leave this screen"), TF(UI_14), THEME_CLR_TEXT_MUTED);
+        break;
+    case V_ASK:
+        text(tr("Allow changes?"), TF(UI_24), THEME_CLR_TEXT_PRIMARY);
+        text(tr("Let the browser move, rename and delete music"), TF(UI_16), THEME_CLR_TEXT_SECONDARY);
+        button(tr("Allow"), allow_cb, "addmusic.allow", 1);
+        button(tr("Not now"), refuse_cb, "addmusic.refuse", 0);
         break;
     case V_BUSY:
         g_big = text("", TF(UI_40), THEME_CLR_TEXT_PRIMARY);
@@ -124,11 +133,11 @@ static void build(int view, const am_status_t *st){
         break;
     case V_IDLE:
         text(tr("Turned off after 10 minutes without use"), TF(UI_18), THEME_CLR_TEXT_PRIMARY);
-        button(tr("Turn on"), again_cb, "addmusic.again");
+        button(tr("Turn on"), again_cb, "addmusic.again", 1);
         break;
     case V_CODES:
         text(tr("Turned off: too many wrong codes"), TF(UI_18), THEME_CLR_TEXT_PRIMARY);
-        button(tr("Turn on"), again_cb, "addmusic.again");
+        button(tr("Turn on"), again_cb, "addmusic.again", 1);
         break;
     }
 }
@@ -145,7 +154,7 @@ static void update(const am_status_t *st){
         if(lv_arc_get_value(g_ring) != st->percent) lv_arc_set_value(g_ring, st->percent);
     } else if(g_view == V_DONE){
         songs(b, sizeof b, st->added); set(g_big, b);
-        set(g_note, scanner_active() || st->changes != g_scanned ? tr("Updating the library...") : tr("Send more, or go back"));
+        set(g_note, scanner_active() || st->changes != g_scanned || st->edits != g_scanned_edits ? tr("Updating the library...") : tr("Send more, or go back"));
     }
 }
 static void tick(lv_timer_t *t){
@@ -159,14 +168,15 @@ static void tick(lv_timer_t *t){
     if(st.receiving && !g_paused){ g_paused = 1; if(ui_is_playing()){ ui_note_transport_sent(); ipc_send_cmd("0201000C0000"); } }
     if(!st.busy) g_paused = 0;
     if(st.busy != g_was_busy){ g_was_busy = st.busy; power_set_hold(POWER_HOLD_ADDMUSIC, st.busy); }
-    if(!st.busy && st.changes != g_scanned && !scanner_active() && sd_io_allowed() && scanner_start() == 0) g_scanned = st.changes;
+    int due = st.changes != g_scanned || st.edits != g_scanned_edits;
+    if(due && !st.busy && !st.editing && !scanner_active() && sd_io_allowed() && scanner_start() == 0){ g_scanned = st.changes; g_scanned_edits = st.edits; }
     if(!here){
-        if(!addmusic_running() && !st.busy && st.changes == g_scanned){ lv_timer_delete(t); g_timer = NULL; g_view = V_NONE; }
+        if(!addmusic_running() && !st.busy && !due){ lv_timer_delete(t); g_timer = NULL; g_view = V_NONE; }
         return;
     }
     if(screen_current() != SCR_ADDMUSIC || !ui_screen_backlight_on()) return;       /* nothing to draw */
     char ip[16]; int view;
-    if(on && addmusic_running()) view = st.busy ? V_BUSY : st.added ? V_DONE : st.joined ? V_JOINED : V_INVITE;
+    if(on && addmusic_running()) view = st.asking ? V_ASK : st.busy ? V_BUSY : st.added ? V_DONE : st.joined ? V_JOINED : V_INVITE;
     else if(!wlan_ip(ip, sizeof ip)) view = V_WIFI;
     else if(!ui_local_playback_allowed()) view = V_SOURCE;
     else if(!sd_io_allowed()) view = V_CARD;
@@ -174,6 +184,7 @@ static void tick(lv_timer_t *t){
     else if(st.state == AM_ENDED_CODES) view = V_CODES;
     else { start(); view = V_STARTING; }                 /* the last run is still closing, or it starts now */
     char shown[64] = "";
+    if(view == V_JOINED && st.allowed) snprintf(shown, sizeof shown, "allowed");
     if(view == V_INVITE) snprintf(shown, sizeof shown, "%s:%d %s", g_ip, st.port, st.code);
     if(view != g_view || strcmp(shown, g_shown)){
         g_view = view; snprintf(g_shown, sizeof g_shown, "%s", shown);
@@ -193,7 +204,7 @@ void addmusic_create(lv_obj_t *root){
     lv_obj_remove_style(g_ring, NULL, LV_PART_KNOB);
     lv_obj_remove_flag(g_ring, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(g_ring, LV_OBJ_FLAG_HIDDEN);
-    ui_header(root, tr("Add Music"));
+    ui_header(root, tr("Manager"));
     g_body = lv_obj_create(root);
     lv_obj_remove_style_all(g_body);
     lv_obj_set_size(g_body, 300, 250);
