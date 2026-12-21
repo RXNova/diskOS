@@ -20,7 +20,7 @@ static int g_arrives;               /* the moving screen is on its way in: its t
 
 /* The moving screen is cut out by one circle that touches the middle of its leading edge (left for a page, bottom for the
  * drawer). The circle starts so large that this edge is straight and shrinks to the glass's own size, its curvature
- * growing evenly with the slide. In the moving screen's own coordinates: */
+ * growing evenly with the slide; for a page going back it is the other way round. In the moving screen's own coordinates: */
 static float g_cx, g_cy, g_r;
 static void circle(int done, int sideways)
 {
@@ -66,7 +66,9 @@ static void layer_draw(lv_event_t *e)
     if (!_lv_area_intersect(&a, &l->_clip_area, &l->buf_area) || !_lv_area_intersect(&a, &a, &scr)) return;
     int px = lv_obj_get_style_x(g_panel, 0), py = lv_obj_get_style_y(g_panel, 0);
     int gone = LV_ABS(px) + LV_ABS(py), line = LV_MIN(gone, RIM_AT);
-    int done = g_arrives ? LV_MAX(D - gone, 0) : gone;               /* how far the slide has got */
+    /* How round the edge is, 0 to D. A page is the full circle at rest and straight at the far end, so going back undoes
+     * going forward; the drawer grows round on its way out as well. */
+    int done = g_arrives || px ? LV_MAX(D - gone, 0) : gone;
     circle(done, px != 0);
     uint32_t dim = !g_scrim || lv_obj_has_flag(g_scrim, LV_OBJ_FLAG_HIDDEN) ? 0 : lv_obj_get_style_opa(g_scrim, 0);
     uint32_t scrim = lv_color_to_u32(TC(SCRIM)), rim = lv_color_to_u32(TC(OUTLINE_BRIGHT));
