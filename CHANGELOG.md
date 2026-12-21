@@ -35,6 +35,7 @@ Entries follow the Keep a Changelog format, with Added, Changed, and Fixed categ
   you are leaving, and a slow swipe counts now.
 - Screens slide with a round edge, in every direction: almost straight when the swipe starts, it curves
   into the circle of the glass by the end. Swipe back and the curve follows your finger.
+- Audio Source moved from Settings > Network to Apps. The Source tile in Quick Settings stays.
 - Round layout on every list, in all themes: rows are widest across the middle, narrow along the edge
   of the glass and fade out at the bottom instead of being cut off. The last row can be scrolled up
   into the middle.

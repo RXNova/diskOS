@@ -20,6 +20,7 @@
 
 LV_FONT_DECLARE(font_icons_28)          /* FontAwesome 28px: play-mode + app-tile glyphs */
 #define LFM_ICON "\xEF\x88\x82"         /* f202 lastfm    -> Last.fm */
+#define SOURCE_ICON "\xEF\xA3\x91"      /* f8d1 an arrow into a box with a note (tools/gen_source_glyph.py) */
 /* Settings/File reuse LV_SYMBOL_SETTINGS (f013) / LV_SYMBOL_FILE (f15b), now in this font */
 
 typedef struct { char name[320]; char exec[320]; } app_t;
@@ -62,6 +63,7 @@ static void lastfm_row_cb(lv_event_t *e){ if(lv_event_get_code(e)==LV_EVENT_CLIC
 static void manager_row_cb(lv_event_t *e){ if(lv_event_get_code(e)==LV_EVENT_CLICKED) addmusic_open(); }
 static void settings_row_cb(lv_event_t *e){ if(lv_event_get_code(e)==LV_EVENT_CLICKED) screen_show(SCR_SETTINGS); }
 
+static void source_row_cb(lv_event_t *e){ if(lv_event_get_code(e)==LV_EVENT_CLICKED) modes_open(); }
 /* the note is a hole in the folder: it has the colour of the tile, whichever a theme gives it */
 static void cut_out_cb(lv_event_t *e){
     lv_obj_set_style_text_color(lv_event_get_user_data(e), lv_obj_get_style_bg_color(lv_event_get_current_target(e), 0), 0);
@@ -85,11 +87,11 @@ static lv_obj_t *make_tile(const char *icon, const lv_font_t *ifont, const char 
     lv_obj_set_style_text_color(ic, TC(TEXT_PRIMARY), 0);
     int line = lv_font_get_line_height(TF(UI_14));
     lv_point_t size; lv_text_get_size(&size, name, TF(UI_14), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-    int two = size.x > 92 && strchr(name, ' ');                   /* a long name of several words takes two lines */
+    int two = size.x > 92 && (strchr(name, ' ') || (unsigned char)name[0] >= 0xE3);   /* a long name of several words, or in CJK, takes two lines */
     lv_obj_align(ic, LV_ALIGN_TOP_MID, 0, two ? 18 : 28);
     lv_obj_t *l = lv_label_create(r);
     lv_label_set_text(l, name);
-    if(two && strchr(name, ' ') == strrchr(name, ' ')){           /* two words: break there, or the space counts when centring */
+    if(two && strchr(name, ' ') && strchr(name, ' ') == strrchr(name, ' ')){           /* two words: break there, or the space counts when centring */
         char *gap = strchr(lv_label_get_text(l), ' ');
         *gap = '\n'; lv_label_set_text(l, NULL);                  /* NULL: the same text, laid out again */
     }
@@ -115,6 +117,8 @@ void apps_reload(void){
     lv_obj_align(note, LV_ALIGN_CENTER, 0, 2);
     lv_obj_add_event_cb(t, cut_out_cb, LV_EVENT_STYLE_CHANGED, note);
     lv_obj_set_style_text_color(note, TC(SURFACE), 0);
+    /* built-in: what the Disc plays from (local, Bluetooth, AirPlay, USB) */
+    make_tile(SOURCE_ICON, TF(ICON_28), tr("Audio Source"), source_row_cb, NULL);
     /* built-in: Last.fm scrobbling (the FA lastfm brand glyph) */
     make_tile(LFM_ICON, TF(ICON_28), "Last.fm", lastfm_row_cb, NULL);
     /* homebrew apps from /usr/data/apps */
