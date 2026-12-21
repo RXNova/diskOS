@@ -20,7 +20,9 @@
 #include <errno.h>
 #include <fcntl.h>
 
+#ifndef DB_PATH      /* host tests use their own */
 #define DB_PATH "/usr/data/fiio/db/song.db"
+#endif
 
 /* The whole library is held in a dynamically-sized array (no fixed cap): sized to
  * the actual SONG count at load. Reloads publish a complete replacement before
@@ -84,7 +86,19 @@ static void trim(char *s){
  * worker's busy handler or statement mutex cannot stall the display thread. */
 static sqlite3 *g_db;
 static pthread_mutex_t g_db_mu = PTHREAD_MUTEX_INITIALIZER;
+/* A worker that edits playlists brings its own connection, and every function here then works on that one: its
+ * transactions stay apart from the display thread's, and SQLite's locks keep the two in order. */
+static __thread sqlite3 *t_db;
+sqlite3 *mdb_thread_begin(void){
+    if(!t_db && sqlite3_open_v2(DB_PATH, &t_db, SQLITE_OPEN_READWRITE|SQLITE_OPEN_FULLMUTEX, NULL) != SQLITE_OK){
+        sqlite3_close(t_db); t_db = NULL;
+    }
+    if(t_db) sqlite3_busy_timeout(t_db, 2000);
+    return t_db;
+}
+void mdb_thread_end(void){ sqlite3_close(t_db); t_db = NULL; }
 static sqlite3 *db(void){
+    if(t_db) return t_db;
     pthread_mutex_lock(&g_db_mu);
     if(!g_db){
         sqlite3 *tmp = NULL;
@@ -3167,6 +3181,31 @@ int mdb_playlist_remove_occurrence(long pid, long long occurrence){
     sqlite3_bind_int64(st,1,pid); sqlite3_bind_int64(st,2,occurrence);
     int rc=sqlite3_step(st); sqlite3_finalize(st);
     return rc==SQLITE_DONE && sqlite3_changes(d)>0;
+}
+
+/* Give one song another place, `to` from 0. The order is the order of the row ids, so the rows between the two places each
+ * take their neighbour's id. */
+int mdb_playlist_move_occurrence(long pid, long long occurrence, int to){
+    sqlite3 *d=db(); int n=mdb_playlist_rows(pid,NULL,0), from=-1, step, ok=1;
+    if(!d || n<=0 || to<0 || to>=n || occurrence<=0) return 0;
+    int *id=malloc((size_t)n*sizeof *id); sqlite3_stmt *st=NULL;
+    if(!id) return 0;
+    if(sqlite3_exec(d,"BEGIN IMMEDIATE;",0,0,0)!=SQLITE_OK){ free(id); return 0; }
+    if(mdb_playlist_rows(pid,id,n)!=n) ok=0;
+    for(int i=0;ok && i<n;i++) if(id[i]==occurrence) from=i;
+    if(from<0 || sqlite3_prepare_v2(d,"UPDATE CUSTOM_PLAYLIST SET ID=?1 WHERE ID=?2 AND PLAYLIST_ID=?3;",-1,&st,NULL)!=SQLITE_OK) ok=0;
+    step=to<from?-1:1;
+    for(int i=from-step;ok && from!=to && i!=to+step;i+=step){     /* out of the way first, then neighbour by neighbour, then in */
+        int first=i==from-step;
+        sqlite3_reset(st); sqlite3_bind_int64(st,3,pid);
+        sqlite3_bind_int64(st,1,first?-(long long)id[from]:id[i]);
+        sqlite3_bind_int64(st,2,first?id[from]:i==to?-(long long)id[from]:id[i+step]);
+        ok=sqlite3_step(st)==SQLITE_DONE && sqlite3_changes(d)==1;
+    }
+    sqlite3_finalize(st); free(id);
+    if(ok && sqlite3_exec(d,"COMMIT;",0,0,0)==SQLITE_OK) return 1;
+    sqlite3_exec(d,"ROLLBACK;",0,0,0);
+    return 0;
 }
 
 /* Cast (14g): the row ids of a playlist in the order mdb_playlist_songs lists them (same WHERE and ORDER BY ID), duplicates kept. */

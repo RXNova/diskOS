@@ -16,6 +16,10 @@ diskos_v209_recovery.bin
 *_recovery.bin
 *.squashfs
 
+# --- a product picture of the Disc, FiiO's own ---
+tools/emulator/disc.jpg
+ui/addmusic_photo.h
+
 # --- retired unlicensed blob ---
 _retired_unlicensed/
 

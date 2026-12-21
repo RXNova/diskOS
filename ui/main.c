@@ -5049,6 +5049,7 @@ int main(int argc, char **argv){
      * 360x360 dirty -> fb_pan copies the full frame -> clean screen from the first frame. */
     lv_obj_invalidate(lv_screen_active());
     lv_refr_now(NULL);
+    if(argc>1 && !strcmp(argv[1],"addmusic")) addmusic_open();
     if(argc>1 && !strcmp(argv[1],"wifi")) wifi_open();   /* deep-link: open Wi-Fi + scan */
     if(argc>1 && !strcmp(argv[1],"bt"))   bt_open();     /* deep-link: open Bluetooth + scan */
     if(argc>1 && !strcmp(argv[1],"lyrics")) lyrics_open(); /* deep-link: load + show lyrics */

@@ -5,6 +5,7 @@
 #include "theme.h"
 #include "theme_kit.h"
 #include "anim.h"
+#include "i18n.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -58,10 +59,16 @@ static void app_row_cb(lv_event_t *e){
     if(i>=0 && i<g_napps) app_launch(g_apps[i].exec);
 }
 static void lastfm_row_cb(lv_event_t *e){ if(lv_event_get_code(e)==LV_EVENT_CLICKED) lastfm_open(); }
+static void manager_row_cb(lv_event_t *e){ if(lv_event_get_code(e)==LV_EVENT_CLICKED) addmusic_open(); }
 static void settings_row_cb(lv_event_t *e){ if(lv_event_get_code(e)==LV_EVENT_CLICKED) screen_show(SCR_SETTINGS); }
 
+/* the note is a hole in the folder: it has the colour of the tile, whichever a theme gives it */
+static void cut_out_cb(lv_event_t *e){
+    lv_obj_set_style_text_color(lv_event_get_user_data(e), lv_obj_get_style_bg_color(lv_event_get_current_target(e), 0), 0);
+}
+
 /* one round app tile in the 2-wide grid (g_list is ROW_WRAP): a big glyph over a small caption */
-static void make_tile(const char *icon, const lv_font_t *ifont, const char *name, lv_event_cb_t cb, void *ud){
+static lv_obj_t *make_tile(const char *icon, const lv_font_t *ifont, const char *name, lv_event_cb_t cb, void *ud){
     lv_obj_t *r = lv_button_create(g_list);
     lv_obj_remove_style_all(r);
     lv_obj_set_size(r, 120, 120);
@@ -76,15 +83,23 @@ static void make_tile(const char *icon, const lv_font_t *ifont, const char *name
     lv_label_set_text(ic, icon);
     lv_obj_set_style_text_font(ic, ifont, 0);
     lv_obj_set_style_text_color(ic, TC(TEXT_PRIMARY), 0);
-    lv_obj_align(ic, LV_ALIGN_TOP_MID, 0, 28);
+    int line = lv_font_get_line_height(TF(UI_14));
+    lv_point_t size; lv_text_get_size(&size, name, TF(UI_14), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    int two = size.x > 92 && strchr(name, ' ');                   /* a long name of several words takes two lines */
+    lv_obj_align(ic, LV_ALIGN_TOP_MID, 0, two ? 18 : 28);
     lv_obj_t *l = lv_label_create(r);
     lv_label_set_text(l, name);
+    if(two && strchr(name, ' ') == strrchr(name, ' ')){           /* two words: break there, or the space counts when centring */
+        char *gap = strchr(lv_label_get_text(l), ' ');
+        *gap = '\n'; lv_label_set_text(l, NULL);                  /* NULL: the same text, laid out again */
+    }
     lv_obj_set_style_text_font(l, TF(UI_14), 0);
     lv_obj_set_style_text_color(l, TC(TEXT_SECONDARY), 0);
     lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
-    lv_obj_set_size(l, 92, lv_font_get_line_height(TF(UI_14)));   /* the circle's width at that height */
+    lv_obj_set_size(l, 92, two ? 2 * line : line);   /* the circle's width at that height */
     lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(l, LV_ALIGN_BOTTOM_MID, 0, -28);
+    lv_obj_align(l, LV_ALIGN_BOTTOM_MID, 0, two ? -20 : -28);
+    return r;
 }
 
 void apps_reload(void){
@@ -92,6 +107,14 @@ void apps_reload(void){
     lv_obj_clean(g_list);
     scan_apps();
     /* Weather is not a tile here anymore - it opens by tapping the home weather glance (glance->detail). */
+    /* built-in: Music Manager, a folder with a note on it */
+    lv_obj_t *t = make_tile(LV_SYMBOL_DIRECTORY, TF(UI_32), tr("Music Manager"), manager_row_cb, NULL);
+    lv_obj_t *note = lv_label_create(lv_obj_get_child(t, 0));     /* inside the folder, where no theme repaints it */
+    lv_label_set_text(note, LV_SYMBOL_AUDIO);
+    lv_obj_set_style_text_font(note, TF(UI_16), 0);
+    lv_obj_align(note, LV_ALIGN_CENTER, 0, 2);
+    lv_obj_add_event_cb(t, cut_out_cb, LV_EVENT_STYLE_CHANGED, note);
+    lv_obj_set_style_text_color(note, TC(SURFACE), 0);
     /* built-in: Last.fm scrobbling (the FA lastfm brand glyph) */
     make_tile(LFM_ICON, TF(ICON_28), "Last.fm", lastfm_row_cb, NULL);
     /* homebrew apps from /usr/data/apps */
@@ -114,7 +137,7 @@ void apps_create(lv_obj_t *root){
     lv_obj_set_style_pad_row(g_list, 10, 0);
     lv_obj_set_style_pad_column(g_list, 10, 0);
     lv_obj_set_flex_flow(g_list, LV_FLEX_FLOW_ROW_WRAP);   /* 2-wide tile grid (120px tiles + 10 gap) */
-    lv_obj_set_flex_align(g_list, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_flex_align(g_list, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);   /* centred, a second row would push the first out of reach */
     lv_obj_set_scroll_dir(g_list, LV_DIR_VER); round_box(g_list);
     lv_obj_set_scrollbar_mode(g_list, LV_SCROLLBAR_MODE_OFF);
 

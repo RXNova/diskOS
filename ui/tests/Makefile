@@ -15,11 +15,23 @@ config_test: ../config.c config_test.c ../config.h
 playstate_test: ../playstate.c playstate_test.c ../playstate.h
 	$(CC) $(CFLAGS) -I.. ../playstate.c playstate_test.c -o $@
 
+# macOS names two struct stat fields differently
+STAT := $(if $(filter Darwin,$(shell uname)),-Dst_mtim=st_mtimespec -Dst_ctim=st_ctimespec)
+AM_SRCS := ../addmusic.c ../musicman.c ../musicdb.c
+sqlite3_test.o: ../sqlite3.c
+	$(CC) -O1 -w -DSQLITE_DQS=0 -DSQLITE_THREADSAFE=1 -DSQLITE_OMIT_LOAD_EXTENSION -c $< -o $@
+addmusic_test: $(AM_SRCS) addmusic_test.c sqlite3_test.o ../addmusic.h ../musicman.h ../musicdb.h ../addmusic_page.h
+	$(CC) $(CFLAGS) -Wno-format-truncation -std=gnu11 -D_GNU_SOURCE $(STAT) -DAM_PORTS=18480,18481 -DAM_IDLE_MS=3000 \
+	  -DDB_PATH='"/tmp/diskos_amtest.db"' -I.. $(AM_SRCS) addmusic_test.c sqlite3_test.o -o $@ -lpthread -lm
+
 .PHONY: run clean
-run: config_test playstate_test
+run: config_test playstate_test addmusic_test
 	./config_test
 	@echo "--- playstate ---"
 	./playstate_test
+	@echo "--- addmusic ---"
+	./addmusic_test
 
 clean:
-	rm -f config_test playstate_test
+	rm -f config_test playstate_test addmusic_test sqlite3_test.o
+	rm -rf *.dSYM

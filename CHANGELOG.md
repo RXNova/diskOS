@@ -8,6 +8,18 @@ Entries follow the Keep a Changelog format, with Added, Changed, and Fixed categ
 
 ### Added
 
+- Music Manager (in Apps): look after the music on the card from a browser on a phone or
+  computer on the same Wi-Fi. The Disc shows a QR code, an address and a 6-digit code. It runs only
+  while that screen is open.
+  - Send songs and album folders, into Music or the folder you are looking at. The Disc shows the
+    progress and updates the library by itself. Files already there are never replaced.
+  - Browse albums, artists, songs and folders with covers, search, and see the space left.
+  - Create, rename, reorder and delete playlists.
+  - Rename and move songs and folders; favourites, playlists, play counts and book positions follow.
+  - Set an album's cover, and download songs to your computer.
+  - Deleted music goes to a Trash on the card and can be put back, with its places in playlists and
+    favourites, until you empty it.
+  - Adding, browsing and downloading need the code. Any other change also needs a tap on the Disc.
 - `tools/emulator`: runs the whole UI on a computer, in a browser page, with a sample library, the side
   buttons and a stand-in player without sound. Nothing in it goes onto the Disc.
 

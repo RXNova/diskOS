@@ -117,7 +117,7 @@ int power_battery_due(pw_battery_t *s, uint32_t now, int immediate){
 /* ---- idle power-off run by diskOS ---- */
 static unsigned g_power_holds;
 void power_set_hold(unsigned source, int on){
-    source &= POWER_HOLD_RECEIVER | POWER_HOLD_CAST | POWER_HOLD_AIRPLAY | POWER_HOLD_EXTERNAL;
+    source &= POWER_HOLD_RECEIVER | POWER_HOLD_CAST | POWER_HOLD_AIRPLAY | POWER_HOLD_EXTERNAL | POWER_HOLD_ADDMUSIC;
     if(on) g_power_holds |= source;
     else g_power_holds &= ~source;
 }

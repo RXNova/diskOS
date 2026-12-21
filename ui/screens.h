@@ -5,7 +5,7 @@
 #include "lvgl/lvgl.h"
 #include "ipc.h"
 #include <stdbool.h>
-enum { SCR_HOME, SCR_LIBRARY, SCR_NOWPLAYING, SCR_SETTINGS, SCR_SETTING_DETAIL, SCR_SEARCH, SCR_SAVER, SCR_QUICK, SCR_SONGINFO, SCR_NPMENU, SCR_TUNE, SCR_EQ, SCR_APPS, SCR_NPHUB, SCR_PLPICK, SCR_PLVIEW, SCR_WIFI, SCR_WIFI_INFO, SCR_BT, SCR_BT_INFO, SCR_WEATHER, SCR_LYRICS, SCR_COLORPICK, SCR_LASTFM, SCR_WORKMODE, SCR_DEBUG, SCR_FOLDER, SCR_BOOKS, SCR_CHAPTERS, SCR_SETLIST, SCR_QSCONFIG, SCR_ALBUMWALL, SCR_UPNEXT, SCR_DATETIME, SCR_CASTPICK, SCR_CUSTOM_PICKER, SCR_CUSTOM_PAGE, SCR_CUSTOM_OVERLAYS, SCR_CUSTOM_FONT, SCR_CUSTOM_PREVIEW, SCR_DEVICE_NAMES, SCR_COUNT };
+enum { SCR_HOME, SCR_LIBRARY, SCR_NOWPLAYING, SCR_SETTINGS, SCR_SETTING_DETAIL, SCR_SEARCH, SCR_SAVER, SCR_QUICK, SCR_SONGINFO, SCR_NPMENU, SCR_TUNE, SCR_EQ, SCR_APPS, SCR_NPHUB, SCR_PLPICK, SCR_PLVIEW, SCR_WIFI, SCR_WIFI_INFO, SCR_BT, SCR_BT_INFO, SCR_WEATHER, SCR_LYRICS, SCR_COLORPICK, SCR_LASTFM, SCR_WORKMODE, SCR_DEBUG, SCR_FOLDER, SCR_BOOKS, SCR_CHAPTERS, SCR_SETLIST, SCR_QSCONFIG, SCR_ALBUMWALL, SCR_UPNEXT, SCR_DATETIME, SCR_CASTPICK, SCR_CUSTOM_PICKER, SCR_CUSTOM_PAGE, SCR_CUSTOM_OVERLAYS, SCR_CUSTOM_FONT, SCR_CUSTOM_PREVIEW, SCR_DEVICE_NAMES, SCR_ADDMUSIC, SCR_COUNT };
 void screens_init(void);
 void screen_show(int which);
 /* Return to the nearest visit in history, or open normally if it is absent. */
@@ -150,6 +150,8 @@ int  wifi_toggle(void);        /* Quick Settings tile short-press: flip radio + 
 void wifi_power_set(int on);  /* the one power path: the page switch and the Settings row */
 int  wifi_power_pending(void); /* a start from wifi_power_set is still waiting for the radio */
 void lastfm_open(void);                   /* Settings -> Last.fm (SCR_LASTFM) */
+void addmusic_create(lv_obj_t *root);
+void addmusic_open(void);                 /* Apps -> Music Manager (SCR_ADDMUSIC) */
 void debug_open(void);                     /* Settings -> Device -> Debug Mode (SCR_DEBUG) */
 void debug_create(lv_obj_t *root);
 void lastfm_create(lv_obj_t *parent);

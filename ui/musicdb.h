@@ -251,6 +251,12 @@ typedef struct {
 int mdb_playlist_display(long pid, mdb_playlist_display_t **out);
 int mdb_playlist_occurrence_pos(long pid, long long occurrence);
 int mdb_playlist_remove_occurrence(long pid, long long occurrence);
+int mdb_playlist_move_occurrence(long pid, long long occurrence, int to);   /* to = its new place from 0; 1 if moved */
+/* The calling worker thread's own connection, used by every function here until mdb_thread_end. NULL = not possible now.
+ * Not for the display thread, nor for functions that touch the loaded catalogue (mdb_load, mdb_song_*). */
+struct sqlite3;
+struct sqlite3 *mdb_thread_begin(void);
+void mdb_thread_end(void);
 int  mdb_playlist_songs(long pid, mdb_song_t *out, int cap);
 int  mdb_playlist_count(long pid);
 /* scan a dir for *.m3u / *.m3u8 and import each new one as a playlist; returns # imported */

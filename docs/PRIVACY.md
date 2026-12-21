@@ -55,6 +55,22 @@ To connect Last.fm, diskOS runs a **temporary web server on the device** at
   (device config); **offline scrobbles are queued** in `/usr/data/lastfm.queue` until they can be sent.
   Nothing Last.fm-related is sent anywhere except your device, your phone (during setup), and Last.fm.
 
+### Music Manager opens your card to a browser on your LOCAL network, in plaintext
+
+Apps > Music Manager runs a **temporary web server on the device** at `http://<device-wifi-ip>/`
+(port 8080 if 80 is taken). Important properties:
+
+- It is **plain HTTP on your Wi-Fi LAN**: the code, song lists and files cross your local network unencrypted. Someone who
+  can watch that network can read them, and could act as your browser while the server runs. Use it on a network you trust.
+- It runs only while the Music Manager screen is open, is bound to the Wi-Fi address, and stops after 10 minutes without
+  use. Everything needs the 6-digit code shown on the Disc; the code changes after 5 wrong tries and the server stops
+  after 20.
+- With the code, a browser can add files, see what is on the card (names, tags, covers, playlists) and download any
+  file except hidden ones. It cannot replace a file.
+- Moving, renaming, deleting and changing playlists also need **Allow** on the Disc. That lasts until you leave the screen.
+- Deleted music is kept in `.diskos/trash` on the card until you empty Trash. It can still be read from the card there.
+- Nothing is sent to the internet.
+
 ### The stock FiiO player still runs alongside diskOS
 
 diskOS replaces only the UI; FiiO's original player process still runs underneath it. That stock

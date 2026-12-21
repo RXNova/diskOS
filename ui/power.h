@@ -68,7 +68,8 @@ int power_battery_charging_decide(int state, long current_now);
  * so it is tried again later. `last_input_ms` is a lv_tick timestamp of the latest touch or key. */
 int  power_idle_tick(uint32_t now_ms, uint32_t limit_secs, int playing, uint32_t last_input_ms, int (*request)(void));
 void power_idle_reset(void);
-enum { POWER_HOLD_RECEIVER = 1u << 0, POWER_HOLD_CAST = 1u << 1, POWER_HOLD_AIRPLAY = 1u << 2, POWER_HOLD_EXTERNAL = 1u << 3 };
+enum { POWER_HOLD_RECEIVER = 1u << 0, POWER_HOLD_CAST = 1u << 1, POWER_HOLD_AIRPLAY = 1u << 2, POWER_HOLD_EXTERNAL = 1u << 3,
+       POWER_HOLD_ADDMUSIC = 1u << 4 };
 /* UI thread only. Each source releases only its own hold. */
 void power_set_hold(unsigned source, int on);
 /* Takeover: the player's own idle power-off (unsynced kill) must be off before diskOS's idle timer may run. One step of the

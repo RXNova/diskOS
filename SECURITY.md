@@ -51,6 +51,16 @@ In scope: anything that exposes the debug password, leaves SSH running (or the s
 after it should be off, lets the overlay corrupt/leak the on-disk credentials, or reaches the stock
 `/etc/shadow` over the network.
 
+## Music Manager (on-device web server)
+
+Apps > Music Manager opens an HTTP server on the Wi-Fi address while its screen is open; see
+[`docs/PRIVACY.md`](docs/PRIVACY.md) for what it accepts. It has no encryption, by design, so someone who can watch the
+network can take over a session.
+
+In scope: doing anything without the code, changing anything but adding files without **Allow** on the Disc, reaching
+files outside the card or in its hidden folders, replacing a file, a web page elsewhere acting through your browser,
+leaving the server running after its screen is closed, or crashing the UI with a request.
+
 ## Response
 
 This is a hobbyist project with no SLA, but security and bricking reports are prioritised over

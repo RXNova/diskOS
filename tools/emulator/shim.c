@@ -9,6 +9,7 @@
 #include <fcntl.h>
 #include <linux/fb.h>
 #include <linux/input.h>
+#include <net/if.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -76,6 +77,13 @@ int ioctl(int fd, unsigned long request, ...){
         struct input_absinfo *a = arg;
         memset(a, 0, sizeof *a); a->maximum = SIZE - 1;
         return 0; }
+    case SIOCGIFADDR: {                                      /* the Disc's Wi-Fi is the container's network */
+        struct ifreq *r = arg;
+        if(strcmp(r->ifr_name, "wlan0")) return NEXT(ioctl)(fd, request, arg);
+        strcpy(r->ifr_name, "eth0");
+        int result = NEXT(ioctl)(fd, request, arg);
+        strcpy(r->ifr_name, "wlan0");
+        return result; }
     default: return NEXT(ioctl)(fd, request, arg);
     }
 }
