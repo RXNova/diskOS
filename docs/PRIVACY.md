@@ -57,7 +57,7 @@ To connect Last.fm, diskOS runs a **temporary web server on the device** at
 
 ### Music Manager opens your card to a browser on your LOCAL network, in plaintext
 
-Settings > Library > Music Manager runs a **temporary web server on the device** at `http://<device-wifi-ip>/`
+Apps > Music Manager runs a **temporary web server on the device** at `http://<device-wifi-ip>/`
 (port 8080 if 80 is taken). Important properties:
 
 - It is **plain HTTP on your Wi-Fi LAN**: the code, song lists and files cross your local network unencrypted. Someone who

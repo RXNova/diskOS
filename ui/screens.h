@@ -151,7 +151,7 @@ void wifi_power_set(int on);  /* the one power path: the page switch and the Set
 int  wifi_power_pending(void); /* a start from wifi_power_set is still waiting for the radio */
 void lastfm_open(void);                   /* Settings -> Last.fm (SCR_LASTFM) */
 void addmusic_create(lv_obj_t *root);
-void addmusic_open(void);                 /* Settings -> Library -> Music Manager (SCR_ADDMUSIC) */
+void addmusic_open(void);                 /* Apps -> Music Manager (SCR_ADDMUSIC) */
 void debug_open(void);                     /* Settings -> Device -> Debug Mode (SCR_DEBUG) */
 void debug_create(lv_obj_t *root);
 void lastfm_create(lv_obj_t *parent);

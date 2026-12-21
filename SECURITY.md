@@ -53,7 +53,7 @@ after it should be off, lets the overlay corrupt/leak the on-disk credentials, o
 
 ## Music Manager (on-device web server)
 
-Settings > Library > Music Manager opens an HTTP server on the Wi-Fi address while its screen is open; see
+Apps > Music Manager opens an HTTP server on the Wi-Fi address while its screen is open; see
 [`docs/PRIVACY.md`](docs/PRIVACY.md) for what it accepts. It has no encryption, by design, so someone who can watch the
 network can take over a session.
 

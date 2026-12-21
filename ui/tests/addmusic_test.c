@@ -53,7 +53,7 @@ static int dial(void){
     return s;
 }
 /* sends head and body, returns the status; the answer's body is in reply */
-static char reply[70000];
+static char reply[200000];
 static int finish(int s){
     size_t n = 0; ssize_t r;
     while(n < sizeof reply - 1 && (r = recv(s, reply + n, sizeof reply - 1 - n, 0)) > 0) n += (size_t)r;

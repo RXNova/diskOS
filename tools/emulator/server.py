@@ -15,6 +15,7 @@ EMU = '/run/emu'
 SIZE = 360
 BYTES = SIZE * SIZE * 4
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.html')
+PHOTO = os.path.join(os.path.dirname(PAGE), 'disc.jpg')      # your own picture of the Disc's front, optional
 EV_SYN, EV_KEY, EV_ABS, BTN_TOUCH = 0, 1, 3, 0x14a
 
 # the codes of the Disc's x2000_key device; a held volume key has its own
@@ -104,6 +105,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/':
             with open(PAGE, 'rb') as f:
                 return self.reply(f.read(), 'text/html; charset=utf-8')
+        if self.path == '/disc.jpg' and os.path.exists(PHOTO):
+            with open(PHOTO, 'rb') as f:
+                return self.reply(f.read(), 'image/jpeg')
         if self.path.startswith('/frame'):
             # wait up to a second for the picture to differ from the one this page has
             seen, frame = self.path.partition('?')[2], b''

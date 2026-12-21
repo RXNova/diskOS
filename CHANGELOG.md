@@ -8,7 +8,7 @@ Entries follow the Keep a Changelog format, with Added, Changed, and Fixed categ
 
 ### Added
 
-- Music Manager (Settings > Library): look after the music on the card from a browser on a phone or
+- Music Manager (in Apps): look after the music on the card from a browser on a phone or
   computer on the same Wi-Fi. The Disc shows a QR code, an address and a 6-digit code. It runs only
   while that screen is open.
   - Send songs and album folders, into Music or the folder you are looking at. The Disc shows the

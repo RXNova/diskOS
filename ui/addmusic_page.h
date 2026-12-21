@@ -4,11 +4,17 @@
  * sorting, searching and picture scaling, so the Disc only hands out rows and files. */
 #ifndef DISKOS_ADDMUSIC_PAGE_H
 #define DISKOS_ADDMUSIC_PAGE_H
+#if __has_include("addmusic_photo.h")
+#include "addmusic_photo.h"      /* optional and never committed: a <style> that sets --player to a photo */
+#endif
+#ifndef AM_PHOTO
+#define AM_PHOTO ""
+#endif
 static const char AM_PAGE[] = R"html(<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src blob: data:">
 <title>Music on your Disc</title>
 <style>
   :root { color-scheme: light dark; --bg: #e6e9ec; --sheet: #f7f8f9; --ink: #1b2026; --soft: #56606b; --line: #ccd2d8; --press: #dbe0e5;
@@ -52,15 +58,16 @@ static const char AM_PAGE[] = R"html(<!doctype html>
   #search { flex: 1 1 12rem; max-width: 20rem; margin: .4rem 0; }
   #view { padding-top: 1.5rem; }
 
-  /* the subject is a round player: covers are discs, and one without a picture shows its underside */
-  .disc { display: block; aspect-ratio: 1; border-radius: 50%; position: relative; overflow: hidden;
-          background: conic-gradient(from 210deg, #b9c0c9, #d9c7ea 12%, #a9c9f2 22%, #a8e3cf 32%, #eee6a6 42%, #f0b9b0 50%, #c3c9d1 60%, #9aa4b0 74%, #cfd6dd 86%, #b9c0c9); }
+  /* covers are discs; without one, the player itself: drawn here, or a photo from addmusic_photo.h */
+  :root { --player: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><linearGradient id='m' x2='1' y2='1'><stop stop-color='%23cbe6e2'/><stop offset='.45' stop-color='%23a9cfca'/><stop offset='1' stop-color='%2386b0ab'/></linearGradient><path fill='url(%23m)' d='M0 0h100v100H0z'/><circle cx='50' cy='50' r='42' fill='%230b0b0c' stroke='%2386b0ab' stroke-width='.6'/><circle cx='50' cy='50' r='34' fill='%23000'/><g transform='translate(4 2.7) scale(.0142)' fill='none' stroke='%232c3b3a' stroke-linecap='round' stroke-linejoin='round'><path stroke-width='85' d='M487 157 480 412 368 358M538 820 546 564 662 616'/><path stroke-width='106' d='M836 471 587 460 670 316M182 508 435 518 352 656'/></g></svg>"); }
+  .disc { display: block; aspect-ratio: 1; border-radius: 6.6%; position: relative; overflow: hidden; background: var(--player) center / 100.8%; }
+  .disc.cover { border-radius: 50%; background: none; }
   .disc img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .disc::after { content: ""; position: absolute; inset: 41%; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 5px rgb(255 255 255 / .35); }
-  .disc.small::after { box-shadow: none; }
+  .disc.cover::after { content: ""; position: absolute; inset: 41%; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 5px rgb(255 255 255 / .35); }
+  .disc.cover.small::after { box-shadow: none; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 1.75rem 1.5rem; }
   .grid button { border: 0; background: none; padding: 0; border-radius: 12px; text-align: center; min-width: 0; }
-  .grid button:hover .disc { transform: rotate(14deg); }
+  .grid button:hover .cover { transform: rotate(14deg); }
   .grid .disc { transition: transform .35s ease-out; }
   .grid strong, .grid span.soft { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .grid strong { margin-top: .7rem; font-weight: 600; }
@@ -112,9 +119,9 @@ static const char AM_PAGE[] = R"html(<!doctype html>
   @media (max-width: 34rem) { .grid { grid-template-columns: repeat(2, 1fr); } .top .disc { width: 8rem; } .hide { display: none; } #search { max-width: none; flex-basis: 100%; }
     header.wrap { padding-top: 1rem; } header h1 { font-size: 1.3rem; } #space { order: 1; flex-basis: 100%; }
     #picked { flex-wrap: nowrap; overflow-x: auto; padding: .5rem .75rem; } #picked span { flex: none; } #picked button { flex: none; padding: 0 .8rem; } }
-  @media (prefers-reduced-motion: reduce) { .grid .disc { transition: none; } .grid button:hover .disc { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .grid .disc { transition: none; } .grid button:hover .cover { transform: none; } }
 </style>
-<form id="join">
+)html" AM_PHOTO R"html(<form id="join">
   <span class="disc"></span>
   <h1>Music on your Disc</h1>
   <p class="soft">Type the 6-digit code shown on the Disc.</p>
@@ -318,7 +325,7 @@ async function fetchCovers() {
 const sight = new IntersectionObserver(seen => { for (const e of seen) if (e.isIntersecting) { sight.unobserve(e.target); e.target.wake(); } }, { rootMargin: '300px' });
 function disc(path, small) {
   const e = h('span', { className: small ? 'disc small' : 'disc' });
-  if (path) { e.wake = async () => { const url = await picture(path); if (url) e.append(h('img', { src: url, alt: '' })); }; sight.observe(e); }
+  if (path) { e.wake = async () => { const url = await picture(path); if (url) { e.append(h('img', { src: url, alt: '' })); e.classList.add('cover'); } }; sight.observe(e); }
   return e;
 }
 // long lists grow while scrolling

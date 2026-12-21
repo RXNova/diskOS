@@ -28,10 +28,20 @@
   [data-key=up] { left: calc(100% + 18px); top: 27%; }
   [data-key=down] { left: calc(100% + 18px); top: calc(55% - 44px); }
   #disc button svg { width: 18px; fill: currentColor; vertical-align: middle; }
-  #disc > svg { position: absolute; left: 4%; top: 3.5%; width: 10%; stroke: var(--mark); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  #disc > svg { position: absolute; left: 5.8%; top: 4.2%; width: 11%; stroke: var(--mark); stroke-linecap: round; stroke-linejoin: round; fill: none; }
   #glass { width: 84%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
            background: linear-gradient(145deg, #1d1d20, #0b0b0c 40%, #060607);
            box-shadow: 0 0 0 calc(var(--size) * .004) var(--shade), inset 0 0 0 calc(var(--size) * .003) #34353a; }
+  /* with FiiO's own picture of the front (tools/emulator/disc.jpg, not in the repository): its metal, logo and rim */
+  #disc.photo { border-radius: 6.6%; --shade: #4a9a9e; }
+  #disc.photo[data-colour=black] { --shade: #333437; }
+  #disc.photo[data-colour=pink] { --shade: #cf7f84; }
+  #disc.photo::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: url(disc.jpg) center / 100.8%; }
+  #disc.photo[data-colour=black]::before { filter: grayscale(1) brightness(.42); }
+  #disc.photo[data-colour=pink]::before { filter: hue-rotate(172deg) saturate(.75) brightness(1.06); }
+  .photo:not([data-colour=black]) > svg { display: none; }              /* the black one has a light logo */
+  .photo #glass { position: relative; width: 80%; background: #08080a; box-shadow: none; }
+  .photo canvas { width: 85%; }
   canvas { width: 81%; aspect-ratio: 1; border-radius: 50%; background: #000; touch-action: none; }
   p { margin: 0; min-height: 1.4em; }
   nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
@@ -44,7 +54,7 @@
   <button data-key="play" data-part="play" title="Play or pause" aria-label="Play or pause"><svg viewBox="0 0 18 18"><path d="M1 3l8 6-8 6zM11 3h2v12h-2zM15 3h2v12h-2z"/></svg></button>
   <button data-key="up" data-part="volume" title="Volume up" aria-label="Volume up">+</button>
   <button data-key="down" data-part="volume" title="Volume down" aria-label="Volume down">−</button>
-  <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M45 7V42L31 33M93 46H58L68 27M7 54H42L32 73M55 93V58L69 67"/></svg>
+  <svg viewBox="120 105 775 760" aria-hidden="true"><path stroke-width="85" d="M487 157 480 412 368 358M538 820 546 564 662 616"/><path stroke-width="106" d="M836 471 587 460 670 316M182 508 435 518 352 656"/></svg>
   <div id="glass"><canvas id="screen" width="360" height="360"></canvas></div>
 </div>
 <nav>
@@ -53,10 +63,11 @@
   <button data-swipe="ArrowDown">↓ Quick Settings</button>
   <button data-swipe="ArrowRight">→ Next page</button>
   <button id="colour">Colour</button>
-  <button id="addmusic" title="The page that the address in Settings > Library > Music Manager opens">Music Manager page</button>
+  <button id="addmusic" title="The page that the address in Apps > Music Manager opens">Music Manager page</button>
 </nav>
 <p id="note" role="status">Connecting…</p>
 <script>
+{ const photo = new Image(); photo.onload = () => document.getElementById('disc').classList.add('photo'); photo.src = 'disc.jpg'; }
 const canvas = document.getElementById('screen'), note = document.getElementById('note');
 const context = canvas.getContext('2d'), picture = context.createImageData(360, 360);
 const out = new Uint32Array(picture.data.buffer);

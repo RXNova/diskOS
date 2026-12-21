@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
 /* addmusic.h - the Music Manager's server: a browser on the same Wi-Fi adds music and looks after what is on the card
- * (Settings > Library > Music Manager).
+ * (Apps > Music Manager).
  *
  * A small HTTP server on one address, running only while it is asked to. One thread, a few clients, one upload at a
  * time. Requests:

@@ -53,6 +53,8 @@ this computer only.
   while the screen is open. The address and QR code on the Disc are the container's own and may not open from
   your computer. With `--music` your folder is read-only, so sending
   and changes to files fail.
+- **The Disc is drawn.** To see a real one, save a square picture of its front, cropped to the metal, as
+  `tools/emulator/disc.jpg`. Git ignores it: product pictures belong to FiiO.
 - **No hardware:** joining Wi-Fi, Bluetooth, Beam, AirPlay, USB and updates do not work. The battery is always
   at 78%.
 - **Some characters are missing** (some Chinese ones, for example): the Disc takes them from a font in FiiO's firmware.

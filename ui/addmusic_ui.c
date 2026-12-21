@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 diskOS contributors */
-/* Settings > Library > Music Manager (SCR_ADDMUSIC): the address and code to open on a phone or computer, then the progress,
+/* Apps > Music Manager (SCR_ADDMUSIC): the address and code to open on a phone or computer, then the progress,
  * and the question whether that browser may change things. The server (addmusic.c) runs only while this screen is open; the saver, a dark panel and Quick Settings over it count
  * as open. The timer lives as long as there is something to watch, including the scan that follows. */
 #include "addmusic.h"
@@ -204,7 +204,7 @@ void addmusic_create(lv_obj_t *root){
     lv_obj_remove_style(g_ring, NULL, LV_PART_KNOB);
     lv_obj_remove_flag(g_ring, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(g_ring, LV_OBJ_FLAG_HIDDEN);
-    ui_header(root, tr("Manager"));
+    ui_header(root, tr("Manager"));                      /* on two lines it would push the code off the screen in some themes */
     g_body = lv_obj_create(root);
     lv_obj_remove_style_all(g_body);
     lv_obj_set_size(g_body, 300, 250);
