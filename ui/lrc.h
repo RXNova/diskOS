@@ -215,6 +215,10 @@ static int lyr_dec(int enc, const unsigned char *s, int n, char *out, int cap){
     out[0] = 0;
     if(cap < 1 || n < 0) return 0;
     if(enc == 0){
+#ifdef LRC_LEGACY_TEXT   /* "Latin-1" is often an old local encoding: the app decides */
+        LRC_LEGACY_TEXT((const char *)s, n, out, cap);
+        return (int)strlen(out);
+#endif
         for(; i < n && s[i]; i++) if(!lyr_put(out, cap, &o, s[i])) break;
     } else if(enc == 3){
         while(i < n && s[i]){
@@ -253,6 +257,20 @@ static int lyr_dec(int enc, const unsigned char *s, int n, char *out, int cap){
     } else return 0;
     out[o] = 0;
     return o;
+}
+
+/* The bytes of a .lrc file -> UTF-8. UTF-16 is known by its mark, or by the zero beside the first '['. Text with more
+ * bad bytes than good UTF-8 characters is in an old 8-bit encoding (enc 0). Returns the length. */
+static int lrc_file_text(const unsigned char *s, int n, char *out, int cap){
+    if(n >= 2 && ((s[0] == 0xFF && s[1] == 0xFE) || (s[0] == 0xFE && s[1] == 0xFF) || (s[0] == '[' && !s[1]))) return lyr_dec(1, s, n, out, cap);
+    if(n >= 2 && !s[0] && s[1] == '[') return lyr_dec(2, s, n, out, cap);
+    int good = 0, bad = 0;
+    for(int i = 0; i < n; i++) if(s[i] >= 0x80){
+        int more = s[i] >= 0xC2 && s[i] <= 0xDF ? 1 : s[i] >= 0xE0 && s[i] <= 0xEF ? 2 : s[i] >= 0xF0 && s[i] <= 0xF4 ? 3 : 0, k = 0;
+        while(k < more && i + k + 1 < n && (s[i + k + 1] & 0xC0) == 0x80) k++;
+        if(more && k == more){ good++; i += more; } else bad++;
+    }
+    return lyr_dec(bad > good ? 0 : 3, s, n, out, cap);
 }
 
 /* index of the first string terminator of encoding enc in s[0..n) (2-byte aligned for UTF-16), -1 if none */

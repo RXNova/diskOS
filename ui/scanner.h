@@ -5,6 +5,7 @@
 /* diskOS music scanner - walks the SD, reads ID3 tags, rebuilds song.db's SONG table.
  * All calls are safe from the LVGL/main thread; the scan itself runs on a worker thread. */
 enum { OLD_TAGS_AUTO, OLD_TAGS_WESTERN, OLD_TAGS_CYRILLIC };
+void scanner_legacy_text(const char *s, int n, char *out, int cap);   /* text in an old 8-bit encoding -> UTF-8, by the Tag Encoding setting */
 void scanner_set_old_tags(int mode);          /* main-thread config mirror; next scan snapshots it */
 void scanner_abort(void);                     /* stop a running walk (SD access revoked) */
 int  scanner_cancel(void);                    /* user cancel: 1 = accepted (stops within ~1 s, DB rolled back), 0 = refused (not scanning / already committing) */

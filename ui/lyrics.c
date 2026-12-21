@@ -9,6 +9,9 @@
 #include "playback.h"   /* playback_display_state: the Cast view */
 #include "musicdb.h"
 #include "config.h"
+#include "indic_viewport.h"
+#include "scanner.h"
+#define LRC_LEGACY_TEXT scanner_legacy_text
 #include "lrc.h"
 #include "disc_touch.h"   /* disc_touch_press_travel: the travel of coalesced samples */
 #define JSMN_HEADER
@@ -111,13 +114,12 @@ static void derive_lrc(const char *audio, char *out, int cap)
     else { int n = (int)strlen(out); snprintf(out + n, cap - n, ".lrc"); }
 }
 
-/* read a whole .lrc (up to cap-1 bytes; a longer file is cut at its last complete line) */
-static int read_lrc(FILE *f, char *out, int cap)
+/* read a whole .lrc as UTF-8 (a longer file is cut at its last complete line) */
+static void read_lrc(FILE *f, unsigned char *raw, int rawcap, char *out, int cap)
 {
-    size_t n = fread(out, 1, (size_t)cap - 1, f);
-    out[n] = 0;
-    if(n == (size_t)cap - 1){ char *nl = strrchr(out, '\n'); if(nl) nl[1] = 0; }
-    return (int)strlen(out);
+    int n = (int)fread(raw, 1, (size_t)rawcap, f);
+    int len = lrc_file_text(raw, n, out, cap);
+    if(n == rawcap || len >= cap - 4){ char *nl = strrchr(out, '\n'); if(nl) nl[1] = 0; }
 }
 
 /* parse 4 hex digits -> value, or -1 if any is not hex */
@@ -242,7 +244,7 @@ static void *lyrics_thread(void *arg)
     if(!job->online_only && job->path[0] && sd_io_begin()){
         char lrc[TRACK_PATH_MAX + 8]; derive_lrc(job->path, lrc, sizeof lrc);
         FILE *f = fopen(lrc, "r");
-        if(f){ read_lrc(f, g_lbuf, sizeof g_lbuf); fclose(f); }
+        if(f){ read_lrc(f, (unsigned char *)resp, sizeof resp, g_lbuf, sizeof g_lbuf); resp[0] = 0; fclose(f); }
         sd_io_end();
         g_lkind = 2;
     }
@@ -338,9 +340,39 @@ static void start_fetch(void)
     }
 }
 
+static void add_line(const char *txt, theme_color_role_t color)
+{
+    lv_obj_t *l = indic_label_create(g_lines_box);
+    lv_obj_set_width(l, 280);
+    lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_font(l, TF(USER_16), 0);
+    lv_obj_set_style_text_color(l, theme_color(color), 0);
+    lv_label_set_text(l, txt[0] ? txt : " ");   /* an empty line is a pause */
+}
+/* untimed lyrics in a shaped script (Telugu, Hindi, Hebrew...): a label per line, as one block is too long to shape */
+static void show_shaped(const char *txt)
+{
+    static char line[1024];
+    g_nll = 0; g_lcur = -2;
+    lv_obj_clean(g_lines_box);
+    lv_obj_set_style_pad_top(g_lines_box, 0, 0);
+    lv_obj_set_style_pad_bottom(g_lines_box, 0, 0);
+    for(int i = 0; *txt && i < LY_MAXL; i++){
+        int n = (int)strcspn(txt, "\n");
+        snprintf(line, sizeof line, "%.*s", n, txt);
+        add_line(line, THEME_CLR_TEXT_LYRICS);
+        txt += n; if(*txt) txt++;
+    }
+    if(g_text) lv_obj_add_flag(g_text, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(g_lines_box, LV_OBJ_FLAG_HIDDEN);
+    if(g_scroll) lv_obj_scroll_to_y(g_scroll, 0, LV_ANIM_OFF);
+}
+
 /* block-text mode: one label (status messages, untimed lyrics) */
 static void show_text(const char *txt, int message)
 {
+    if(!message && g_lines_box && indic_text(txt)){ show_shaped(txt); return; }
     g_nll = 0; g_lcur = -2;
     if(g_lines_box){ lv_obj_clean(g_lines_box); lv_obj_add_flag(g_lines_box, LV_OBJ_FLAG_HIDDEN); }
     if(g_text){ lv_obj_remove_flag(g_text, LV_OBJ_FLAG_HIDDEN); lv_label_set_text(g_text, message ? tr(txt) : txt);   /* a message is a catalog key */
@@ -370,14 +402,10 @@ static int show_timed(const char *lrc)
         return 0;
     }
     lv_obj_clean(g_lines_box);
+    lv_obj_set_style_pad_top(g_lines_box, 100, 0);
+    lv_obj_set_style_pad_bottom(g_lines_box, 110, 0);
     for(int i = 0; i < n; i++){
-        lv_obj_t *l = lv_label_create(g_lines_box);
-        lv_obj_set_width(l, 280);
-        lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
-        lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
-        lv_obj_set_style_text_font(l, TF(USER_16), 0);
-        lv_obj_set_style_text_color(l, TC(TEXT_MUTED), 0);
-        lv_label_set_text(l, g_ltext[g_ll[i].text] ? g_ltext + g_ll[i].text : " ");   /* an empty timed line is a pause */
+        add_line(g_ltext + g_ll[i].text, THEME_CLR_TEXT_MUTED);
     }
     g_nll = n; g_lcur = -2; g_holding = 0; g_scroll_target = -1; g_seek_ms = -1; g_tap_ok = 0;
     if(g_text) lv_obj_add_flag(g_text, LV_OBJ_FLAG_HIDDEN);
@@ -637,6 +665,14 @@ void lyrics_poll(lv_timer_t *t)
     }
 }
 
+/* shaped scripts: get the lines coming into view ready */
+static void shape_cb(lv_event_t *e)
+{
+    (void)e;
+    uint32_t n = lv_obj_get_child_count(g_lines_box);
+    for(uint32_t i = 0; i < n; i++) if(indic_viewport_request(lv_obj_get_child(g_lines_box, (int32_t)i))) return;   /* one asks for all */
+}
+
 void lyrics_create(lv_obj_t *root)
 {
     lv_obj_set_style_bg_color(root, TC(CANVAS), 0);
@@ -672,6 +708,7 @@ void lyrics_create(lv_obj_t *root)
     lv_obj_add_flag(g_lines_box, LV_OBJ_FLAG_HIDDEN);
     g_nll = 0; g_lcur = -2;
     lv_obj_add_event_cb(g_scroll, scroll_cb, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(g_scroll, shape_cb, LV_EVENT_SCROLL, NULL);
     lv_obj_add_event_cb(g_scroll, scroll_cb, LV_EVENT_SCROLL_BEGIN, NULL);
     lv_obj_add_event_cb(g_scroll, scroll_cb, LV_EVENT_SHORT_CLICKED, NULL);
     lv_obj_add_event_cb(g_scroll, scroll_cb, LV_EVENT_PRESSING, NULL);
