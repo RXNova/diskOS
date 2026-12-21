@@ -21,6 +21,8 @@ Entries follow the Keep a Changelog format, with Added, Changed, and Fixed categ
 - Page swipes follow your finger too: Back from the left edge (also between Library lists), Home to
   Apps, and Now Playing to Options or back. The page you are going to shows beneath or beside the one
   you are leaving, and a slow swipe counts now.
+- Screens slide with a round edge, in every direction: almost straight when the swipe starts, it curves
+  into the circle of the glass by the end. Swipe back and the curve follows your finger.
 - Round layout on every list, in all themes: rows are widest across the middle, narrow along the edge
   of the glass and fade out at the bottom instead of being cut off. The last row can be scrolled up
   into the middle.

@@ -91,6 +91,10 @@ Keep the edge available for bezel scrolling on list screens.
 | `SP_MS` | 2400 ms | Startup splash |
 
 Page transitions use a cubic ease-out curve: 300 ms on entry and 240 ms on return.
+The moving screen lies over the one beneath (`ui/disc.c`). Its edge is one circle, so large at first
+that it looks straight, shrinking evenly to the size of the glass at the end, coming or going. A faint
+2 px rim fades out at rest. A finger and an animation look the same. Both screens are pictures while
+one moves, so live text catches up when it stops.
 The Animations setting controls slide transitions. Keep decorative motion limited and
 avoid perpetual pulsing.
 
