@@ -8,6 +8,10 @@ Entries follow the Keep a Changelog format, with Added, Changed, and Fixed categ
 
 ### Added
 
+- Add Music (Settings > Library): send songs and album folders to the card from a browser on a phone or
+  computer on the same Wi-Fi. The Disc shows a QR code, an address and a 6-digit code, then the
+  progress, and updates the library by itself. It adds files only; nothing on the card is replaced or
+  deleted. It runs only while that screen is open.
 - `tools/emulator`: runs the whole UI on a computer, in a browser page, with a sample library, the side
   buttons and a stand-in player without sound. Nothing in it goes onto the Disc.
 

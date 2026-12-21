@@ -15,11 +15,16 @@ config_test: ../config.c config_test.c ../config.h
 playstate_test: ../playstate.c playstate_test.c ../playstate.h
 	$(CC) $(CFLAGS) -I.. ../playstate.c playstate_test.c -o $@
 
+addmusic_test: ../addmusic.c addmusic_test.c ../addmusic.h ../addmusic_page.h
+	$(CC) $(CFLAGS) -std=gnu11 -D_GNU_SOURCE -DAM_PORTS=18480,18481 -DAM_IDLE_MS=3000 -I.. ../addmusic.c addmusic_test.c -o $@ -lpthread
+
 .PHONY: run clean
-run: config_test playstate_test
+run: config_test playstate_test addmusic_test
 	./config_test
 	@echo "--- playstate ---"
 	./playstate_test
+	@echo "--- addmusic ---"
+	./addmusic_test
 
 clean:
-	rm -f config_test playstate_test
+	rm -f config_test playstate_test addmusic_test

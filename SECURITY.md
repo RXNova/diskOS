@@ -51,6 +51,14 @@ In scope: anything that exposes the debug password, leaves SSH running (or the s
 after it should be off, lets the overlay corrupt/leak the on-disk credentials, or reaches the stock
 `/etc/shadow` over the network.
 
+## Add Music (on-device web server)
+
+Settings > Library > Add Music opens an HTTP server on the Wi-Fi address while its screen is open; see
+[`docs/PRIVACY.md`](docs/PRIVACY.md) for what it accepts. It has no encryption, by design.
+
+In scope: writing outside the card's `Music` folder, replacing, reading or deleting files, sending without the code,
+leaving the server running after its screen is closed, or crashing the UI with a request.
+
 ## Response
 
 This is a hobbyist project with no SLA, but security and bricking reports are prioritised over

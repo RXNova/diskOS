@@ -53,6 +53,7 @@
   <button data-swipe="ArrowDown">↓ Quick Settings</button>
   <button data-swipe="ArrowRight">→ Next page</button>
   <button id="colour">Colour</button>
+  <button id="addmusic" title="The page that the address in Settings > Library > Add Music opens">Add Music page</button>
 </nav>
 <p id="note" role="status">Connecting…</p>
 <script>
@@ -124,6 +125,7 @@ const swipes = {
   ArrowUp: [180, 345, 180, 120], ArrowDown: [180, 8, 180, 240],
 };
 let swiping = false;
+document.getElementById('addmusic').onclick = () => open(`http://${location.hostname}:${+location.port + 1}/`);
 async function swipe(name) {
   if (swiping || down) return;
   swiping = true;

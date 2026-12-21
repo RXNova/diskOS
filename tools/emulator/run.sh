@@ -4,7 +4,7 @@
 set -eu
 usage() { echo "usage: $0 [--music FOLDER] [--port N] [--screen NAME] [--reset]
   --music FOLDER  use your own music (read-only) instead of the sample card
-  --port N        local port for the page (default 7070)
+  --port N        local port for the page (default 7070); Add Music's page gets the next one
   --screen NAME   first screen: home, library, nowplaying, settings, search, quick, ...
   --reset         forget the emulated Disc's settings and library first" >&2; exit 2; }
 repo=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
@@ -30,6 +30,6 @@ set -- --tmpfs /tmp/sdcard
 # the Disc's clock shows local time (POSIX zones count the other way: +0100 is "LOCAL-01:00")
 zone=$(date +%z | sed -E 's/^\+(..)(..)$/LOCAL-\1:\2/; s/^-(..)(..)$/LOCAL+\1:\2/')
 tty=; [ ! -t 0 ] || tty=-t
-exec docker run --rm -i $tty --init --name diskos-emulator -p "127.0.0.1:$port:7070" \
+exec docker run --rm -i $tty --init --name diskos-emulator -p "127.0.0.1:$port:7070" -p "127.0.0.1:$((port + 1)):80" \
     -e TZ="$zone" -e EMU_PORT="$port" -e EMU_SCREEN="$screen" ${EMU_LOG_PLAYER:+-e EMU_LOG_PLAYER=1} \
     -v "$repo:/repo:ro" -v diskos-emulator-build:/build -v "$data:/usr/data" "$@" diskos-emulator
