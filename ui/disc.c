@@ -14,7 +14,7 @@
 #define RIM_AT 90                   /* px from rest within which the line fades away */
 
 static lv_obj_t *g_layer, *g_panel, *g_under, *g_scrim;
-static lv_draw_buf_t *g_pic, *g_own, *g_back;    /* the disc (g_own: ours to free), the screen beneath */
+static lv_draw_buf_t *g_pic, *g_back;     /* the moving screen, the screen beneath */
 
 static int g_arrives;               /* the moving screen is on its way in: its travel starts out of view */
 
@@ -70,7 +70,8 @@ static void layer_draw(lv_event_t *e)
      * going forward; the drawer grows round on its way out as well. */
     int done = g_arrives || px ? LV_MAX(D - gone, 0) : gone;
     circle(done, px != 0);
-    uint32_t dim = !g_scrim || lv_obj_has_flag(g_scrim, LV_OBJ_FLAG_HIDDEN) ? 0 : lv_obj_get_style_opa(g_scrim, 0);
+    uint32_t dim = !g_scrim || lv_obj_has_flag(g_scrim, LV_OBJ_FLAG_HIDDEN) ? 0
+                 : lv_obj_get_style_opa(g_scrim, 0) * lv_obj_get_style_bg_opa(g_scrim, 0) / 255;   /* a slide sets one, a drag the other */
     uint32_t scrim = lv_color_to_u32(TC(SCRIM)), rim = lv_color_to_u32(TC(OUTLINE_BRIGHT));
     for (int y = a.y1; y <= a.y2; y++) {
         uint32_t *out = (uint32_t *)(void *)(b->data + (size_t)(y - l->buf_area.y1) * b->header.stride) - l->buf_area.x1;
@@ -102,7 +103,7 @@ static void layer_draw(lv_event_t *e)
 static void layer_deleted(lv_event_t *e){ (void)e; g_layer = NULL; disc_end(); }
 
 /* A picture of a screen at rest, styled and laid out as it will be on arrival. */
-static lv_draw_buf_t *picture(lv_obj_t *root)
+lv_draw_buf_t *disc_picture(lv_obj_t *root)
 {
     int x = lv_obj_get_style_x(root, 0), y = lv_obj_get_style_y(root, 0), hidden = lv_obj_has_flag(root, LV_OBJ_FLAG_HIDDEN);
     if (x) lv_obj_set_x(root, 0);
@@ -119,16 +120,22 @@ static lv_draw_buf_t *picture(lv_obj_t *root)
     return b;
 }
 
-int disc_shows(lv_obj_t *panel, lv_obj_t *under){ return g_layer && g_panel == panel && g_under == under; }
+void disc_picture_free(lv_draw_buf_t *b){ if (b) lv_draw_buf_destroy(b); }
 void disc_front(void){ if (g_layer) lv_obj_move_foreground(g_layer); }
 
-void disc_begin(lv_obj_t *panel, lv_obj_t *under, lv_obj_t *scrim, lv_draw_buf_t *pic, int arrives)
+void disc_begin(lv_obj_t *panel, lv_obj_t *under, lv_obj_t *scrim, int arrives)
+{
+    disc_end();
+    if (!panel || !under) return;
+    lv_draw_buf_t *back = disc_picture(under);
+    disc_begin_with(panel, under, scrim, back ? disc_picture(panel) : NULL, back, arrives);
+}
+
+void disc_begin_with(lv_obj_t *panel, lv_obj_t *under, lv_obj_t *scrim, lv_draw_buf_t *pic, lv_draw_buf_t *back, int arrives)
 {
     disc_end();
     g_arrives = arrives;
-    if (!panel || !under) return;
-    g_back = picture(under);
-    g_pic = pic ? pic : g_back ? (g_own = picture(panel)) : NULL;
+    g_pic = pic; g_back = back;
     if (!g_back || !g_pic) { disc_end(); return; }
     g_panel = panel; g_under = under; g_scrim = scrim;
     g_layer = lv_obj_create(lv_obj_get_parent(under));
@@ -143,21 +150,11 @@ void disc_begin(lv_obj_t *panel, lv_obj_t *under, lv_obj_t *scrim, lv_draw_buf_t
     lv_obj_add_event_cb(g_layer, layer_deleted, LV_EVENT_DELETE, NULL);
 }
 
-void disc_under_changed(void)
-{
-    if (!g_layer) return;
-    lv_draw_buf_t *b = picture(g_under);
-    if (!b) return;
-    lv_draw_buf_destroy(g_back);
-    g_back = b;
-    lv_obj_invalidate(g_layer);
-}
-
 void disc_end(void)
 {
     if (g_layer) { lv_obj_t *o = g_layer; g_layer = NULL; lv_obj_remove_event_cb(o, layer_deleted); lv_obj_delete(o); }
-    if (g_own) lv_draw_buf_destroy(g_own);
-    if (g_back) lv_draw_buf_destroy(g_back);
-    g_own = g_back = g_pic = NULL;
+    disc_picture_free(g_pic);
+    disc_picture_free(g_back);
+    g_back = g_pic = NULL;
     g_panel = g_under = g_scrim = NULL;
 }

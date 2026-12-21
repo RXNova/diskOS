@@ -34,6 +34,7 @@ int  artcache_get_cover_background(const char *track, const char *out){         
     FILE *f = fopen(out, "w"); fputs("BMcover", f); fclose(f); return 0;
 }
 /* what musicdb.c needs elsewhere */
+int fw_os_ver(void){ return 257; }
 int scanner_no_sd(void){ return 0; } int scanner_skipped(void){ return 0; } uint64_t sd_io_generation(void){ return 1; }
 unsigned artcache_gen(void){ return 0; } int artcache_key(const char *t, char *o, int c){ (void)t; (void)o; (void)c; return -1; }
 int artstore_idle(void){ return 1; } int artstore_maintain_checked(void){ return 0; } int artstore_snapshot_add(void){ return 0; }
