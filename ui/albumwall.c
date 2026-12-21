@@ -451,6 +451,7 @@ void albumwall_prewarm_seed(void){                          /* MAIN thread: (re)
 }
 
 static lv_timer_t *g_prefetch;
+static int aw_shown(void){ return screen_current()==SCR_ALBUMWALL || screen_peeked()==SCR_ALBUMWALL; }
 static int g_active;
 static int g_prefetch_cur = -1;                  /* centre whose neighbours are settled; -1 = work left */
 
@@ -547,7 +548,7 @@ static int aw_prefetch_step(unsigned g){
 /* Runs only while there is work: albumwall_poll_sync resumes it on the lit wall when the centre or the art
  * cache changed or work is left; it pauses itself once settled. Leaving is cleaned up by albumwall_poll_sync. */
 static void aw_prefetch_cb(lv_timer_t *t){
-    if(screen_current()!=SCR_ALBUMWALL){ if(aw_leave()) lv_timer_pause(t); return; }
+    if(!aw_shown()){ if(aw_leave()) lv_timer_pause(t); return; }
     if(g_nalb<=0){ lv_timer_pause(t); return; }
     lv_timer_set_period(t,40);
     unsigned g = artcache_gen();
@@ -560,7 +561,7 @@ static void aw_prefetch_cb(lv_timer_t *t){
 /* Main loop, every pass: no callbacks while dark or off the wall; leaving cleans up here without the timer. */
 void albumwall_poll_sync(int lit){
     if(!g_prefetch) return;
-    if(screen_current()!=SCR_ALBUMWALL){ aw_leave(); lv_timer_pause(g_prefetch); }
+    if(!aw_shown()){ aw_leave(); lv_timer_pause(g_prefetch); }
     else if(!lit || g_nalb<=0) lv_timer_pause(g_prefetch);
     else if(g_prefetch_cur != g_cur || g_last_ac_gen != artcache_gen()) lv_timer_resume(g_prefetch);
 }

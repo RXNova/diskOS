@@ -3187,6 +3187,102 @@ static void go_home(int cur){
     screen_home();
 }
 
+/* ---- screens follow the finger ----------------------------------------------------------------------
+ * Quick Settings (a pull down from the top edge, a push up on the open drawer) and pages (Back from the left edge, Home to
+ * Apps, Now Playing to its hub or back) move with the finger for as long as it is down, at any speed. A flick, a quick
+ * swipe of the usual length or a third of the screen finishes the move; less than that goes back. A flick too fast to be
+ * seen before the release is still classified there, as it always was. */
+#define DRAWER_START_Y  40     /* a pull that opens the drawer starts above this */
+#define PULL_SLOP       10     /* px before a touch is a drag and no longer a tap */
+#define PULL_FAR        120    /* px that finish the move however slowly they were travelled */
+#define PULL_FLICK      0.35f  /* px/ms at the release that decides by direction alone */
+enum { PULL_NONE, PULL_OPEN, PULL_CLOSE, PULL_BACK, PULL_NEXT };
+static struct {
+    int armed, drawer, on;     /* the press may become a drag; which drawer move it may be; the drag that runs */
+    int scr, x, y; uint32_t t; float vx, vy;
+} g_pull;
+static void pull_end(int go){
+    switch(g_pull.on){
+        case PULL_OPEN:  screen_drawer_end(go); if(go) quicksettings_refresh(ui_view_playing()); break;
+        case PULL_CLOSE: screen_drawer_end(!go); break;
+        case PULL_BACK: case PULL_NEXT:
+            screen_page_end(go);
+            if(go && screen_current() == SCR_QUICK) quicksettings_refresh(ui_view_playing());   /* back on the drawer */
+            break;
+    }
+    g_pull.on = PULL_NONE; g_pull.armed = 0;
+}
+static void pull_press(int scr, int x, int y, int latched){
+    pull_end(0);
+    if(latched || scr == SCR_SAVER || screen_modal_open()) return;
+    g_pull.armed = 1; g_pull.scr = scr;
+    g_pull.drawer = scr != SCR_QUICK ? (y < DRAWER_START_Y ? PULL_OPEN : PULL_NONE)
+                  : screen_on_drag_control(x, y) ? PULL_NONE : PULL_CLOSE;   /* the brightness bar keeps its own drag */
+    g_pull.x = x; g_pull.y = y; g_pull.t = lv_tick_get(); g_pull.vx = g_pull.vy = 0;
+}
+static void pull_track(int x, int y, int final){
+    uint32_t dt = lv_tick_elaps(g_pull.t);
+    if(dt < 8 && !final) return;                   /* too short a step to measure a speed */
+    if(final && x == g_pull.x && y == g_pull.y && dt < 40) return;  /* the lift repeats the last position: keep the speed it had */
+    if(dt < 8) dt = 8;
+    float old = dt >= 80 ? 0 : 0.4f;
+    g_pull.vx = g_pull.vx * old + (float)(x - g_pull.x) / (float)dt * (1 - old);
+    g_pull.vy = g_pull.vy * old + (float)(y - g_pull.y) / (float)dt * (1 - old);
+    g_pull.x = x; g_pull.y = y; g_pull.t = lv_tick_get();
+}
+/* What a press that moved by dx, dy is asking for. edge = a left-edge Back may apply. */
+static int pull_kind(int dx, int dy, int edge){
+    int adx = dx < 0 ? -dx : dx, ady = dy < 0 ? -dy : dy;
+    if(ady >= PULL_SLOP && ady > adx*2 && (g_pull.drawer == PULL_OPEN ? dy > 0 : g_pull.drawer == PULL_CLOSE && dy < 0)) return g_pull.drawer;
+    if(adx < PULL_SLOP || adx <= ady*2) return PULL_NONE;
+    if(g_pull.scr == SCR_HOME) return dx < 0 ? PULL_NEXT : PULL_NONE;
+    if(g_pull.scr == SCR_NOWPLAYING)               /* nearly level, and not a press on the ring that may yet be a seek */
+        return adx <= ady*NP_NAV_STRAIGHT || ui_np_seek_pending() ? PULL_NONE : dx < 0 ? PULL_NEXT : PULL_BACK;
+    return edge && dx > 0 ? PULL_BACK : PULL_NONE;
+}
+/* a held frame; returns 1 while a moving screen owns the touch */
+static int pull_hold(int x, int y, int px, int py, int edge){
+    if(!g_pull.armed) return 0;
+    int dx = x - px, dy = y - py;
+    pull_track(x, y, 0);
+    if(!g_pull.on){
+        int kind = pull_kind(dx, dy, edge);
+        if(kind == PULL_NONE) return 0;
+        int ok = !screen_modal_open();
+        lv_point_t pp = { px, py };
+        lv_obj_t *o = lv_indev_search_obj(lv_screen_active(), &pp), *sc = lv_indev_get_scroll_obj(g_touch);
+        if(ok){
+            lv_indev_wait_release(g_touch);        /* LVGL drops this touch: no tap, hold or list scroll comes of it */
+            if(o) lv_obj_remove_state(o, LV_STATE_PRESSED);   /* and what it had pressed does not stay lit while it moves */
+            if(sc && lv_obj_get_scroll_top(sc) < 0) lv_obj_scroll_to_y(sc, 0, LV_ANIM_OFF);   /* a list it had begun to stretch */
+            if(kind == PULL_NEXT && g_pull.scr == SCR_HOME) apps_reload();
+            ok = kind == PULL_OPEN || kind == PULL_CLOSE ? screen_drawer_begin(kind == PULL_OPEN)
+               : screen_page_begin(kind == PULL_BACK ? -1 : g_pull.scr == SCR_HOME ? SCR_APPS : SCR_NPHUB);
+        }
+        if(!ok){ g_pull.armed = 0; return 0; }
+        rim_release(); albumwall_drag_cancel(); ui_np_seek_cancel();
+        g_pull.on = kind;
+    }
+    if(g_pull.on == PULL_OPEN || g_pull.on == PULL_CLOSE) screen_drawer_move(y, dy);
+    else screen_page_move(dx);
+    return 1;
+}
+/* the finger lifted; returns 1 when a moving screen owned the touch */
+static int pull_release(int x, int y, int px, int py, uint32_t dt){
+    if(!g_pull.on){ g_pull.armed = 0; return 0; }
+    pull_track(x, y, 1);
+    int page = g_pull.on == PULL_BACK || g_pull.on == PULL_NEXT;
+    int sign = g_pull.on == PULL_OPEN || g_pull.on == PULL_BACK ? 1 : -1;
+    int dist = (page ? x - px : y - py) * sign;
+    float v = (page ? g_pull.vx : g_pull.vy) * (float)sign;
+    int quick = g_pull.scr == SCR_NOWPLAYING && page ? NP_NAV_DIST : g_swipe_thresh;
+    if(page) screen_page_move(x - px); else screen_drawer_move(y, y - py);
+    int go = v < -PULL_FLICK ? 0 : (v > PULL_FLICK && (!page || dist >= quick/2)) ||
+             dist >= PULL_FAR || (dist >= quick && dt < 700);
+    pull_end(go);
+    return 1;
+}
+
 /* Last.fm: every 1s, feed the current play-state to the watcher (now-playing + scrobble
  * eligibility) and pump the network worker / offline queue. All on the LVGL thread. */
 static int cast_confirmed(void);   /* 15c: defined with the Cast wiring */
@@ -5227,6 +5323,9 @@ int main(int argc, char **argv){
         if(g_touch){
             lv_indev_state_t ts = lv_indev_get_state(g_touch);
             lv_point_t p; lv_indev_get_point(g_touch, &p);
+            if(g_pull.armed && (shutdown_touch || woke || bl_state == 2 || kbinput_active() ||
+                                  screen_dialog_open() || screen_current() != s_press_scr))
+                pull_end(0);   /* something else took the screen while the finger was down */
             if(shutdown_touch){
                 edge_back = 0; nav_press_ok = 0;
                 rim_state = RIM_IDLE; rim_scroller = NULL; rim_cover = 0;
@@ -5276,6 +5375,7 @@ int main(int argc, char **argv){
                         if(rim_state==RIM_IDLE && screen_current()==SCR_ALBUMWALL && sx >= BACK_START_MAX_X)
                             albumwall_drag_begin(sx);   /* CENTRE press -> linear drag. Rim-band press is rim-only, and */
                     }                                   /* the left edge is reserved for the back-swipe (not armed as a drag) */
+                    pull_press(s_press_scr, sx, sy, fsart_touch || sleep_touch || modal_touch);
                     nav_press_ok = nav_swipe_ok(s_press_scr, fsart_touch || sleep_touch || modal_touch, bl_state != 2);
                     edge_back = nav_press_ok && sx < BACK_START_MAX_X && !screen_on_drag_control(sx, sy);   /* a slow slide from the left edge is still a Back; a slider keeps its drag */
                     fprintf(stderr,"TAP x=%d y=%d\n",sx,sy); fflush(stderr);
@@ -5294,7 +5394,8 @@ int main(int argc, char **argv){
                     modal_touch = 1;
                     rim_release(); albumwall_drag_cancel(); ui_np_seek_cancel();
                 }
-                if(modal_touch) rim_own = 0;   /* the dialog owns the gesture: no seek, rim scroll or drag below */
+                if(!modal_touch && rim_state != RIM_OWN && pull_hold(p.x, p.y, sx, sy, edge_back)) nav_press_ok = 0;   /* a screen moves with the finger */
+                else if(modal_touch) rim_own = 0;   /* the dialog owns the gesture: no seek, rim scroll or drag below */
                 else if(screen_current()==SCR_NOWPLAYING && !ui_np_fsart_active() && !sleep_touch) ui_np_seek_move(p.x, p.y);
                 else if(rim_move(p.x, p.y)){ rim_own = 1; /* rim drag owns the gesture (list or cover flow) */ }
                 else if(screen_current()==SCR_ALBUMWALL && rim_state==RIM_IDLE) albumwall_drag(p.x);  /* linear drag only when no rim gesture is armed */
@@ -5319,7 +5420,9 @@ int main(int argc, char **argv){
                     ui_np_seek_cancel();
                 }
                 if(p.x >= 0 && p.x < 360 && p.y >= 0 && p.y < 360){ lastx = p.x; lasty = p.y; g_press_lx = p.x; g_press_ly = p.y; }
-                if(rim_release()){
+                if(pull_release(lastx, lasty, sx, sy, lv_tick_elaps(sms))){
+                    /* the screen under the finger now finishes its slide */
+                } else if(rim_release()){
                     /* rim-scroll owned this gesture -> no nav/tap classification */
                 } else {
                     /* release edge: classify the swipe */
@@ -5354,7 +5457,7 @@ int main(int argc, char **argv){
                     int slow = edge_back && cur == s_press_scr && nav_swipe_ok(cur, 0, bl_state != 2);
                     if(cur==SCR_QUICK && vert && dy<0 && ady>=g_swipe_thresh && dt<700){
                         screen_back();                       /* swipe up closes quick settings */
-                    } else if(cur!=SCR_QUICK && cur!=SCR_SAVER && sy<40 &&
+                    } else if(cur!=SCR_QUICK && cur!=SCR_SAVER && sy<DRAWER_START_Y &&
                               vert && dy>0 && dy>=g_swipe_thresh && dt<700){
                         screen_show(SCR_QUICK);              /* pull down from top edge */
                         quicksettings_refresh(ui_view_playing());

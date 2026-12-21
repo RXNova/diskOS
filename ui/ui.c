@@ -503,6 +503,7 @@ void ui_np_seek_refused(void){
 /* a dialog took the touch: drop the armed or running seek without committing it. The ring and times keep showing the
  * dragged spot until the next progress tick repaints the played position (the same as the wander-off path in
  * ui_np_seek_move); there is no cheap exact source for the played value here, so the shown value is left alone. */
+int ui_np_seek_pending(void){ return g_seek_cand; }
 void ui_np_seek_cancel(void){
     g_seek_cand = 0; g_seek_on = 0; g_scrubbing = 0;
 }

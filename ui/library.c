@@ -317,6 +317,12 @@ int library_back(void){
     if(g_view!=VIEW_MENU){ g_view=VIEW_MENU; library_reload(); return 1; }
     return 0;
 }
+/* 1 = Back would step within the Library, 0 = it would leave it (the same rules as library_back). */
+int library_level_inner(void){
+    if(g_view==VIEW_GROUP && g_drill_kind!=1 && (g_scope_lvl==2 || (g_scope_lvl==0 && g_scope_from_albums))) return 1;
+    if(g_deeplink && (g_view==VIEW_GROUP || g_view==VIEW_ARTISTS)) return 0;
+    return g_view!=VIEW_MENU;
+}
 static void back_cb(lv_event_t *e){
     if(lv_event_get_code(e)!=LV_EVENT_CLICKED) return;
     if(!library_back()) screen_back();
@@ -1054,6 +1060,30 @@ static void library_reload(void){
     if(needs_db) mdb_ui_read_end();
 }
 
+/* A Back that a finger is still deciding: step out one level, but remember the level it left and where its list was. */
+static struct { int held, view, kind, lvl, from, deep; char drill[MDB_STR], album[MDB_STR]; lib_ctx_t ctx; lib_place_t place; } g_peel;
+void library_level_peel(void){
+    g_peel.held = 1; g_peel.view = g_view; g_peel.kind = g_drill_kind; g_peel.lvl = g_scope_lvl;
+    g_peel.from = g_scope_from_albums; g_peel.deep = g_deeplink;
+    snprintf(g_peel.drill, sizeof g_peel.drill, "%s", g_drill);
+    snprintf(g_peel.album, sizeof g_peel.album, "%s", g_scope_album);
+    ctx_make(&g_peel.ctx, g_view, g_drill_kind, g_scope_lvl, g_scope_from_albums, g_drill, g_scope_album);
+    place_capture(&g_peel.ctx, &g_peel.place);
+    library_back();
+}
+/* The finger let go early: the level it left is shown again, scrolled as it was. */
+void library_level_unpeel(void){
+    if(!g_peel.held) return;
+    g_peel.held = 0;
+    g_view = g_peel.view; g_drill_kind = g_peel.kind; g_scope_lvl = g_peel.lvl;
+    g_scope_from_albums = g_peel.from; g_deeplink = g_peel.deep;
+    snprintf(g_drill, sizeof g_drill, "%s", g_peel.drill);
+    snprintf(g_scope_album, sizeof g_scope_album, "%s", g_peel.album);
+    library_reload();
+    lib_ctx_t now; ctx_make(&now, g_view, g_drill_kind, g_scope_lvl, g_scope_from_albums, g_drill, g_scope_album);
+    place_apply(&g_peel.place, &now);
+}
+
 void library_set_song_click_cb(library_song_click_cb_t cb){ g_song_cb=cb; }
 
 /* Rebuild the current Library view from the DB - used after an external change
@@ -1064,6 +1094,8 @@ void library_refresh(void){ if(g_list) library_reload(); }
  * link (library_open_album / _artist) sets its own view and drops the pending reset. */
 static int g_reset_top = 0;
 void library_reset_top(void){ g_reset_top = 1; }
+/* Swiped away: what library_back does for a drill opened from the hub, but only once the rows are out of sight. */
+void library_left(void){ if(g_deeplink) g_reset_top = 1; }
 /* Catalog rows change only on an explicit refresh (scan/settings) or a new drill.
  * Keep the rows and any in-flight fill on back navigation.
  * DB-backed views can change elsewhere while hidden; drills also re-resolve their

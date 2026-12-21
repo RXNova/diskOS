@@ -27,8 +27,11 @@ void anim_press(lv_obj_t *o);  /* quick 100%->94%->100% tactile feedback */
 void anim_panel_shadow(lv_obj_t *root);
 /* iOS-style ease-in-out page slide (gentle start + stop). */
 void anim_page_slide(lv_obj_t *o, int from, int to, uint32_t ms, lv_anim_completed_cb_t done);
-/* Fade the depth scrim in (over the covered screen) on push / out on back. */
-void anim_scrim_fade(lv_obj_t *scrim, int in, uint32_t ms);
+/* The same slide down or up: the Quick Settings drawer. */
+void anim_page_slide_y(lv_obj_t *o, int from, int to, uint32_t ms, lv_anim_completed_cb_t done);
+/* Fade the depth scrim: 0 -> ANIM_SCRIM_OPA over the covered screen on push, back out on back. */
+#define ANIM_SCRIM_OPA 36   /* 36/255 ~= 14% */
+void anim_scrim_fade(lv_obj_t *scrim, int from, int to, uint32_t ms);
 /* Zoom (scale+fade) transition - no moving edge, no seam. in=1 appear, in=0 recede. */
 void anim_zoom(lv_obj_t *o, int in, uint32_t ms, lv_anim_completed_cb_t done);
 /* Sweep an lv_arc's value from->to (expo-out) - the boot splash's ring drawing itself in. */

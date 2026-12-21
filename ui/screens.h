@@ -11,6 +11,18 @@ void screen_show(int which);
 /* Return to the nearest visit in history, or open normally if it is absent. */
 void screen_return_to(int which);
 void screen_back(void);
+/* Quick Settings under the finger. begin(1) pulls it down over the current screen, begin(0) pushes the open drawer up;
+ * it returns 0 when there is nothing to drag. move() takes the distance travelled since the press (down is positive).
+ * end(open) lets go: it slides the rest of the way, open or closed. Any other screen change ends the drag by itself. */
+int  screen_drawer_begin(int opening);
+void screen_drawer_move(int finger_y, int dy);
+void screen_drawer_end(int open);
+/* The same for pages, sideways. begin(-1) drags the current screen (or Library level) off to the right, over the one Back
+ * leads to; begin(SCR_x) drags screen x in from the right. move() takes the sideways distance since the press. */
+int  screen_page_begin(int to);
+void screen_page_move(int dx);
+void screen_page_end(int go);
+int  screen_peeked(void);   /* the screen in view beneath a page that a finger is dragging away, else -1 */
 /* Home swipe: close every screen above Home at once (Library reopens at its top); 0 = refused or already Home */
 int  screen_home(void);
 /* A swipe up that STARTS at or below this row (the bottom 40 px of the 360 px glass) is the Home swipe. Now Playing's
@@ -335,6 +347,7 @@ void ui_np_backdrop_enabled(int on);     /* theme: 0 = no blurred cover behind N
 int  ui_np_seek_move(int x, int y);
 int  ui_np_seek_release(int x, int y);
 void ui_np_seek_cancel(void);
+int  ui_np_seek_pending(void);   /* a press on the ring that may still become a seek */
 /* full-screen album-art view (stock cover.png reuse): tap the NP cover to open */
 void ui_np_fsart_open(void);
 void ui_np_fsart_close(void);
@@ -424,6 +437,10 @@ void search_set_song_click_cb(library_song_click_cb_t cb);  /* tap a search resu
 int  library_drill_context(int *list_type, char *name, int cap);
 /* step one level back within the library; 0 if already at the top menu */
 int  library_back(void);
+int  library_level_inner(void);      /* Back would step within the Library */
+void library_level_peel(void);       /* step back one level while a finger drags the old one away ... */
+void library_level_unpeel(void);     /* ... and undo it when the finger lets go early */
+void library_left(void);             /* a swipe took the user off the Library */
 /* the next Library entry starts at its top-level menu, as a fresh start does (Home swipe) */
 void library_reset_top(void);
 #include "art_identity.h"
